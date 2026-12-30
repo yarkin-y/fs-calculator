@@ -2,7 +2,21 @@
 
 # FS-Calculator
 
-FS-Calculator is a seven-operation calculator with a React and TypeScript interface and a stateless Go API. The browser validates numeric input, sends one operation at a time and displays the result returned by Go. The API also runs independently.
+FS-Calculator evaluates arithmetic expressions with a React and TypeScript interface and a stateless Go API. Type an expression or use the number pad. For a single operation, choose **Guided** to enter each number separately. Go handles all arithmetic in both modes.
+
+<p align="center">
+  <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="76%" alt="Desktop calculator showing (48 + 12) × 3 − √(81) with a result of 171"></a>
+  <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="22%" alt="Mobile calculator showing 125 × (1 + 20%) with a result of 150"></a>
+</p>
+
+## Using the calculator
+
+- **Keypad** opens by default. Enter a complete expression and press Enter or **=**. Use parentheses to group operations. For example, `2 + 3 × 4` returns 14 and `(2 + 3) × 4` returns 20.
+- **Continue a calculation** by entering an operator at the end of a completed expression. A digit starts a fresh number. Select part of the expression to replace it, or use the backspace key to correct it.
+- **Guided** offers addition, subtraction, multiplication, division, powers, square roots and percentages. Tab to the selector and use the arrow keys to change operations. Enter one number for square root or percentage and two for the others. Select **Calculate** or press Enter.
+- **Copy** keeps the full displayed precision. [Clipboard access](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText) generally requires a [secure context](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts) such as HTTPS or localhost. If the browser blocks access, select the result and copy it manually.
+
+Both modes accept signed decimal numbers and scientific notation such as `-0.25` and `1.5e3`. On touch devices, choose **Full keyboard** in Guided mode if you need a minus sign or `e`. Switching modes keeps your drafts. Editing, switching or resetting cancels a pending request. **Reset** clears both drafts.
 
 ## Prerequisites
 
@@ -35,6 +49,7 @@ Run the following in a second POSIX shell. The health check returns `{"status":"
 
 ```sh
 curl -fsS http://localhost:8080/healthz
+curl -sS -H 'Content-Type: application/json' -d '{"expression":"(48 + 12) * 3 - sqrt(81)"}' http://localhost:8080/api/v1/evaluate
 url=http://localhost:8080/api/v1/calculate
 curl -sS -H 'Content-Type: application/json' -d '{"operation":"add","operands":[12,8]}' "$url"
 curl -sS -H 'Content-Type: application/json' -d '{"operation":"subtract","operands":[10,4]}' "$url"
@@ -45,7 +60,7 @@ curl -sS -H 'Content-Type: application/json' -d '{"operation":"sqrt","operands":
 curl -sS -H 'Content-Type: application/json' -d '{"operation":"percentage","operands":[25]}' "$url"
 ```
 
-For example, percentage converts a single operand to its value divided by 100. The final request returns HTTP 200 with `{"operation":"percentage","result":0.25}`. Division by either sign of zero returns HTTP 422 with `{"error":{"code":"DIVISION_BY_ZERO","message":"Cannot divide by zero."}}`.
+The expression request returns `{"result":171}`. Percentage converts a single operand to its value divided by 100. The final request returns HTTP 200 with `{"operation":"percentage","result":0.25}`. Division by either sign of zero returns HTTP 422 with `{"error":{"code":"DIVISION_BY_ZERO","message":"Cannot divide by zero."}}`.
 
 All arithmetic uses finite binary64 values. The server rejects undefined real results, including zero raised to zero. See the [API contract](docs/api.md) for precision limits, operand counts, status codes and error handling.
 
@@ -65,7 +80,7 @@ go tool cover '-html=coverage.out' '-o=coverage.html'
 go build ./cmd/server
 ```
 
-Open `backend/coverage.html` for the statement report. The Phase 2 run measured 100% in arithmetic, 96.9% in HTTP handling, 50% in server startup and lifecycle, and 86.6% overall. The build produces `server` (`server.exe` on Windows).
+Open `backend/coverage.html` for the statement report. The Phase 4.1 run measured 100% in arithmetic and parsing, 96.1% in HTTP handling, 50% in server startup and lifecycle, and 91.0% overall. The build produces `server` (`server.exe` on Windows).
 
 ## Frontend
 
@@ -78,10 +93,6 @@ npm run dev
 ```
 
 Open [http://localhost:5173](http://localhost:5173). Vite requires this port and forwards `/api` and `/healthz` requests to `127.0.0.1:8080`. Stop the development server with Ctrl+C.
-
-Choose an operation with the pointer or use Tab to focus the selector and the arrow keys to change it. Enter one number for square root or percentage and two for other operations. Power uses the first number as the base and the second as the exponent.
-
-Enter signed numbers with a decimal point or scientific notation, such as `-0.25` or `1.5e3`. On touch devices, choose **Full keyboard** if the decimal keypad lacks a minus sign or `e`. Press Enter or select **Calculate**. **Copy** keeps the full displayed precision. Editing a field, changing operations or selecting **Reset** cancels a pending calculation.
 
 ### Frontend checks
 
@@ -99,21 +110,22 @@ npm audit
 
 The build type-checks the project and writes to `dist/`. Vitest runs numeric input and HTTP client tests alongside React Testing Library interaction tests in jsdom. These tests use simulated network responses. Open `coverage/index.html` for the HTML report or read `coverage/coverage-summary.json` for machine-readable totals.
 
-The Phase 4 run passed 56 tests and covered 123/123 statements and 106/106 branches (100% each). The thresholds are 80% for both. Coverage includes TypeScript source under `src/` except tests, test setup and `main.tsx`, which only mounts React.
+The Phase 4.1 run passed 60 tests and covered 172/172 statements (100%) and 181/183 branches (98.9%). The thresholds are 80% for both. Coverage includes TypeScript source under `src/` except tests, test setup and `main.tsx`, which only mounts React.
 
 ## End-to-end checks
 
 Run these commands from `frontend/` after `npm ci`, with Go on the same terminal's PATH. Stop any manual servers on ports 8080 and 5173 first. Playwright starts Go and Vite, waits for them to respond and shuts them down after the tests.
 
 ```sh
-npm exec -- playwright install --only-shell chromium
+npm exec -- playwright install --only-shell chromium firefox webkit
 npm run test:e2e
 ```
 
-The 13 Chromium tests exercise all seven operations through the real API, check outgoing operands and returned results, and cover keyboard navigation, invalid input, mathematical errors and recovery after going offline. Layout tests use 320, 390, 768 and 1440 pixel widths, with touch emulation at the three smaller widths. Failed tests retain screenshots and traces under `frontend/test-results/`.
+The 19 Chromium tests exercise both modes through the real API, check requests and returned results, and cover keyboard navigation, invalid input, mathematical errors and recovery after going offline. Layout tests use 320, 390, 768 and 1440 pixel widths, with touch emulation at the three smaller widths. Firefox and WebKit each run two smoke tests for keypad entry, precedence, chaining, syntax recovery and mode switching. Failed tests retain screenshots and traces under `frontend/test-results/`.
 
 ## Project reference
 
+- [Roadmap](ROADMAP.md) tracks the scope and review status of every phase.
 - [Architecture](docs/architecture.md) describes the runtime and source layout.
 - [API contract](docs/api.md) defines the operations and errors.
 - [Progress](docs/progress.md) records verified milestones and outstanding work.

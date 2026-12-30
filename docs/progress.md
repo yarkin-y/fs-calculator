@@ -1,6 +1,14 @@
 # Delivery status
 
-**Phase 4 complete, awaiting engineer review.** Phase 3 was approved. Stop until the engineer explicitly approves Phase 5.
+**Phase 4.1 complete, awaiting engineer review.** Phase 4 was partially accepted. The [roadmap](../ROADMAP.md) tracks the next approval gate. Phase 5 has not started.
+
+## Phase 4.1 · Keypad and expressions
+
+- Added a default keypad and editable expressions alongside Guided mode. Go parses up to 512 characters per expression and reuses the existing arithmetic functions. The [API contract](api.md) covers grouping, operator precedence, signs, roots and unary percentage conversion.
+- Captured desktop and mobile layouts from the running app for the [README](../README.md). Added clipboard requirements and a manual fallback. Both input modes were checked at 320, 390, 768 and 1440 pixels.
+- All 23 Playwright checks passed against Go and Vite after a clean install. Chromium ran 19 tests. Firefox and WebKit each ran two smoke tests. Physical devices and dedicated screen readers remain unverified.
+- All 60 Vitest tests passed with 100% statement and 98.9% branch coverage. Formatting, lint, type checks, build and npm audit passed.
+- Go formatting, module verification, vet, tests, race checks, build and govulncheck passed. Statement coverage was 100% in the arithmetic and expression package and 91.0% overall.
 
 ## Phase 4 · Integration and user experience
 
@@ -57,10 +65,3 @@ $env:Path = "$toolsRoot\node-v24.24.0-win-x64;$toolsRoot\go1.27.5\go\bin;$env:Pa
 - Phase 0 checks passed for document links, both routes, four JSON examples, seven operation rows, eleven distinct error mappings and Git whitespace.
 
 **Single-agent execution.** T3 supports child tasks and isolated worktrees. The contract, architecture and project plan share decisions owned by the primary agent. Separate contexts, coordination and review would cost more than the expected savings. Backend and frontend phases must run sequentially. No delegation occurred.
-
-## Remaining milestones
-
-| Phase | Acceptance gate |
-| --- | --- |
-| 5 · Deployment and CI | Build and run the non-root image. Smoke-test UI, API and health. Configure least-privilege GitHub Actions for checks, coverage artifacts, builds and end-to-end tests. |
-| 6 · Handoff | Verify README instructions and API examples. Rerun gates, record measured coverage, review vulnerabilities, secrets, artifacts, Git diff and all mandatory deliverables. |

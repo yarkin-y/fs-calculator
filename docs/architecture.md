@@ -4,7 +4,7 @@ The React interface uses the independently runnable Go API. Production packaging
 
 ## Request flow
 
-A React form sends one operation and its operands to the [calculation API](api.md). Go owns validation, arithmetic and error classification. One stateless request produces one result. There is no history or account data to persist.
+The default keypad posts one complete expression to `/api/v1/evaluate`. Guided mode posts an operation and its operands to `/api/v1/calculate`. Both [API routes](api.md) are stateless. A bounded recursive descent parser in Go handles grouping and precedence, passing each arithmetic step to the same calculator used by the guided route. The browser edits text and formats returned numbers. There is no history or account data to persist.
 
 | Location | Responsibility |
 | --- | --- |
@@ -16,7 +16,7 @@ A React form sends one operation and its operands to the [calculation API](api.m
 | `backend/cmd/server` | Configuration, static assets, timeouts, structured logging and graceful shutdown |
 | `frontend/e2e` | Playwright tests against the running UI and Go service, sharing the frontend toolchain and lockfile |
 
-The native radio group selects the operation. Switching to a unary operation hides the second input and omits it from validation and submission. Switching back restores the entered text. The form validates complete signed decimals and scientific notation on submission. It focuses the first invalid field.
+The keypad edits the current selection or inserts at the caret. After evaluation, an operator at the end starts a new expression with the previous result. Guided mode uses a native radio group. A unary operation hides the second input and omits it from validation and submission. Returning to a binary operation restores the entered text. Mode changes preserve drafts and cancel pending requests. Reset clears both drafts.
 
 The calculator hook owns one active AbortController. Edits, selection changes and reset cancel Fetch and clear feedback. A canceled request cannot replace a newer result even if its response arrives late. Duplicate requests are blocked while pending. A 12-second client timeout bounds the wait and preserves inputs for retry. The typed client validates the echoed operation and finite result, then maps service codes to local messages.
 
@@ -27,7 +27,7 @@ Use tabular numerals, visible focus, a non-color selection cue, touch-friendly t
 - Target [Go 1.27.5](https://go.dev/doc/devel/release#go1.27.0) with the standard library for HTTP, JSON, math, logging and tests.
 - Use [Node.js 24.24.0 LTS with npm 11.21.3](https://nodejs.org/en/download/archive/v24.24.0). This line meets the requirements of [Vite](https://vite.dev/guide/), [Vitest](https://vitest.dev/guide/) and [Playwright](https://playwright.dev/docs/intro#system-requirements).
 - React and React DOM 19.3.1, strict TypeScript 6.0.3, Vite 8.4.6, ESLint 10.17.0 and Prettier 3.10.3 are pinned in [package.json](../frontend/package.json). [typescript-eslint 8.79.0](https://registry.npmjs.org/typescript-eslint/8.79.0) requires TypeScript below 6.1.
-- Vitest 5.1.2 with matching V8 coverage and React Testing Library 16.3.3 run component tests. Playwright 1.66.1 starts separate Go and Vite processes for the Chromium suite. API responses are observed directly. The network recovery test switches the browser context offline and back online.
+- Vitest 5.1.2 with matching V8 coverage and React Testing Library 16.3.3 run component tests. Playwright 1.66.1 starts separate Go and Vite processes for the full Chromium suite and focused Firefox and WebKit checks. API responses are observed directly. The network recovery test switches the browser context offline and back online.
 
 ## Runtime
 
