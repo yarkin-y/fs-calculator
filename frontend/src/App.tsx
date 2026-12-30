@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Keypad } from "./components/Keypad";
 import { NumberField } from "./components/NumberField";
 import { OperationPicker } from "./components/OperationPicker";
 import { ResultDisplay } from "./components/ResultDisplay";
@@ -7,8 +8,17 @@ import { isUnary, operations } from "./lib/operations";
 import "./styles/calculator.css";
 
 export function App() {
-  const { operation, inputs, state, edit, select, submit, reset } =
-    useCalculator();
+  const {
+    keypad,
+    switchMode,
+    operation,
+    inputs,
+    state,
+    edit,
+    select,
+    submit,
+    reset,
+  } = useCalculator();
   const unary = isUnary(operation);
   const [fullKeyboard, setFullKeyboard] = useState(false);
   const inputMode = fullKeyboard ? "text" : "decimal";
@@ -36,6 +46,9 @@ export function App() {
             </svg>
             Calculator
           </h1>
+          <button type="button" className="mode" onClick={switchMode}>
+            {keypad ? "Guided" : "Keypad"}
+          </button>
           <button className="reset" type="button" onClick={reset}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 4v6h6M3.5 9.5a9 9 0 1 1 .6 6.5" />
@@ -44,67 +57,87 @@ export function App() {
           </button>
         </header>
 
-        <ResultDisplay
-          pending={pending}
-          result={state.status === "success" ? state.result : undefined}
-        />
-        <OperationPicker value={operation} onChange={select} />
-
-        <div className="operands">
-          <NumberField
-            name="first"
-            inputMode={inputMode}
-            label={
-              unary ? "Number" : operation === "power" ? "Base" : "First number"
+        {keypad ? (
+          <Keypad
+            expression={inputs.expression}
+            onEdit={(value) => edit("expression", value)}
+            pending={pending}
+            error={
+              state.status === "failed" ? state.message : errors.expression
             }
-            value={inputs.first}
-            hint={
-              operation === "percentage"
-                ? "Divides the number by 100."
-                : operation === "sqrt"
-                  ? "Enter zero or a positive number."
-                  : undefined
-            }
-            error={errors.first}
-            onChange={(value) => edit("first", value)}
+            result={state.status === "success" ? state.result : undefined}
           />
-          {!unary && (
-            <>
-              <span className="operator" aria-hidden="true">
-                {operation === "power" ? "^" : operations[operation].symbol}
-              </span>
+        ) : (
+          <>
+            <ResultDisplay
+              pending={pending}
+              result={state.status === "success" ? state.result : undefined}
+            />
+            <OperationPicker value={operation} onChange={select} />
+
+            <div className="operands">
               <NumberField
-                name="second"
+                name="first"
                 inputMode={inputMode}
-                label={operation === "power" ? "Exponent" : "Second number"}
-                value={inputs.second}
-                error={errors.second}
-                onChange={(value) => edit("second", value)}
+                label={
+                  unary
+                    ? "Number"
+                    : operation === "power"
+                      ? "Base"
+                      : "First number"
+                }
+                value={inputs.first}
+                hint={
+                  operation === "percentage"
+                    ? "Divides the number by 100."
+                    : operation === "sqrt"
+                      ? "Enter zero or a positive number."
+                      : undefined
+                }
+                error={errors.first}
+                onChange={(value) => edit("first", value)}
               />
-            </>
-          )}
-        </div>
+              {!unary && (
+                <>
+                  <span className="operator" aria-hidden="true">
+                    {operation === "power" ? "^" : operations[operation].symbol}
+                  </span>
+                  <NumberField
+                    name="second"
+                    inputMode={inputMode}
+                    label={operation === "power" ? "Exponent" : "Second number"}
+                    value={inputs.second}
+                    error={errors.second}
+                    onChange={(value) => edit("second", value)}
+                  />
+                </>
+              )}
+            </div>
 
-        <label className="keyboard-option">
-          <input
-            type="checkbox"
-            checked={fullKeyboard}
-            onChange={(event) => setFullKeyboard(event.currentTarget.checked)}
-          />
-          Full keyboard for negatives and exponents
-        </label>
+            <label className="keyboard-option">
+              <input
+                type="checkbox"
+                checked={fullKeyboard}
+                onChange={(event) =>
+                  setFullKeyboard(event.currentTarget.checked)
+                }
+              />
+              Full keyboard for negatives and exponents
+            </label>
 
-        {state.status === "failed" && (
-          <p role="alert" className="error service-error">
-            {state.message}
-          </p>
+            {state.status === "failed" && (
+              <p role="alert" className="error service-error">
+                {state.message}
+              </p>
+            )}
+            <button className="calculate" type="submit" disabled={pending}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 9h16M4 15h16" />
+              </svg>
+              Calculate
+            </button>
+          </>
         )}
-        <button className="calculate" type="submit" disabled={pending}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 9h16M4 15h16" />
-          </svg>
-          Calculate
-        </button>
       </form>
     </main>
   );

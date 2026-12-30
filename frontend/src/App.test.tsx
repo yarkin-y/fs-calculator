@@ -21,24 +21,33 @@ afterEach(() => {
   fetchMock.mockReset();
 });
 
+function renderGuided() {
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Guided" }));
+}
+
 function fillAddition() {
   fireEvent.change(field("First number"), { target: { value: "1" } });
   fireEvent.change(field("Second number"), { target: { value: "2" } });
 }
 
-function deferResponse() {
+function deferResponse(expression = false) {
   let resolve!: (response: Response) => void;
   const promise = new Promise<Response>((finish) => {
     resolve = finish;
   });
   fetchMock.mockReturnValueOnce(promise);
   return async (result: number) => {
-    await act(async () => resolve(Response.json({ operation: "add", result })));
+    await act(async () =>
+      resolve(
+        Response.json(expression ? { result } : { operation: "add", result }),
+      ),
+    );
   };
 }
 
-test("starts with a named selector, empty operands and accessible actions", () => {
-  render(<App />);
+test("guided mode has a named selector, empty operands and accessible actions", () => {
+  renderGuided();
   expect(
     screen.getByRole("heading", { name: "Calculator", level: 1 }),
   ).toBeVisible();
@@ -52,9 +61,79 @@ test("starts with a named selector, empty operands and accessible actions", () =
   expect(screen.queryByRole("button", { name: "Copy result" })).toBeNull();
 });
 
-test("full keyboard mode preserves signed inputs and applies to both fields", async () => {
+test("keypad submits the expression unchanged and chains a negative result as a group", async () => {
   const user = userEvent.setup();
   render(<App />);
+  const expression = field("Expression");
+  fetchMock.mockResolvedValueOnce(Response.json({ result: -5 }));
+  for (const name of [
+    "Square root",
+    "9",
+    "Close parenthesis",
+    "Subtract",
+    "8",
+    "Calculate",
+  ]) {
+    await user.click(screen.getByRole("button", { name }));
+  }
+  expect(fetchMock).toHaveBeenCalledWith(
+    "/api/v1/evaluate",
+    expect.objectContaining({ body: JSON.stringify({ expression: "√(9)−8" }) }),
+  );
+  expect(output()).toHaveTextContent("-5");
+  await user.click(screen.getByRole("button", { name: "Power" }));
+  expect(expression).toHaveValue("(-5)^");
+  await user.click(reset());
+  expect(expression).toHaveValue("");
+});
+
+test("keypad replaces a selection, deletes at the caret and starts fresh after equals", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  const expression = field("Expression") as HTMLInputElement;
+  await user.type(expression, "1+32");
+  expression.setSelectionRange(2, 3);
+  await user.click(screen.getByRole("button", { name: "4" }));
+  expect(expression).toHaveValue("1+42");
+  await user.click(screen.getByRole("button", { name: "Backspace" }));
+  expect(expression).toHaveValue("1+2");
+  expression.setSelectionRange(1, 3);
+  await user.click(screen.getByRole("button", { name: "Backspace" }));
+  expect(expression).toHaveValue("1");
+  fetchMock.mockResolvedValueOnce(Response.json({ result: 1 }));
+  await user.type(expression, "=");
+  expect(output()).toHaveTextContent("1");
+  await user.click(screen.getByRole("button", { name: "8" }));
+  expect(expression).toHaveValue("8");
+});
+
+test("rejects empty or oversized expressions before sending and reports server errors", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  const expression = field("Expression");
+  await user.click(calculate());
+  expect(expression).toHaveAccessibleDescription("Enter an expression.");
+  fireEvent.change(expression, { target: { value: "1".repeat(513) } });
+  await user.click(calculate());
+  expect(expression).toHaveAccessibleDescription(/512/);
+  expect(fetchMock).not.toHaveBeenCalled();
+  for (const [value, code, message] of [
+    ["1/0", "DIVISION_BY_ZERO", "divisor"],
+    ["√(-1)", "DOMAIN_ERROR", "powers"],
+    ["2+(", "INVALID_EXPRESSION", "parentheses"],
+  ] as const) {
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ error: { code, message: "Error" } }, { status: 400 }),
+    );
+    fireEvent.change(expression, { target: { value } });
+    await user.click(calculate());
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
+  }
+});
+
+test("full keyboard mode preserves signed inputs and applies to both fields", async () => {
+  const user = userEvent.setup();
+  renderGuided();
   const toggle = screen.getByLabelText(/Full keyboard/);
   await user.click(toggle);
   expect(field("First number")).toHaveAttribute("inputmode", "text");
@@ -66,7 +145,7 @@ test("full keyboard mode preserves signed inputs and applies to both fields", as
 });
 
 test("a bad first number leaves the valid second operand unmarked", () => {
-  render(<App />);
+  renderGuided();
   fireEvent.change(field("Second number"), { target: { value: "1" } });
   fireEvent.click(calculate());
   expect(field("First number")).toHaveAttribute("aria-invalid", "true");
@@ -89,7 +168,7 @@ test.each([
     fetchMock.mockResolvedValueOnce(
       Response.json({ operation, result: 42.125 }),
     );
-    render(<App />);
+    renderGuided();
     await user.type(field("First number"), "2.5e1");
     await user.type(field("Second number"), "-3");
     await user.click(radio(label));
@@ -109,12 +188,30 @@ test.each([
   },
 );
 
+test("keyboard chaining starts from the answer and mode changes invalidate pending work", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  fetchMock.mockResolvedValueOnce(Response.json({ result: 5 }));
+  await user.type(field("Expression"), "2+3{Enter}");
+  expect(output()).toHaveTextContent("5");
+  const finish = deferResponse(true);
+  await user.keyboard("*4{Enter}");
+  expect(field("Expression")).toHaveValue("5*4");
+  await user.click(screen.getByRole("button", { name: "Guided" }));
+  expect(fetchMock.mock.calls[1]?.[1]?.signal?.aborted).toBe(true);
+  await finish(20);
+  await user.click(screen.getByRole("button", { name: "Keypad" }));
+  expect(field("Expression")).toHaveValue("5*4");
+  expect(output()).not.toHaveTextContent("20");
+});
+
 test("arrow keys select the operation and Enter submits from an operand", async () => {
   const user = userEvent.setup();
   fetchMock.mockResolvedValueOnce(
     Response.json({ operation: "subtract", result: -2 }),
   );
-  render(<App />);
+  renderGuided();
+  await user.tab();
   await user.tab();
   expect(reset()).toHaveFocus();
   await user.tab();
@@ -128,7 +225,7 @@ test("arrow keys select the operation and Enter submits from an operand", async 
 
 test("reports invalid inputs, focuses the first error and allows correction", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  renderGuided();
   const first = field("First number");
   const second = field("Second number");
   await user.type(second, "2e");
@@ -150,7 +247,7 @@ test("reports invalid inputs, focuses the first error and allows correction", as
 
 test("unary validation rejects empty numbers and ignores a hidden invalid second field", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  renderGuided();
   await user.type(field("Second number"), "bad");
   await user.click(radio("Percentage"));
   await user.click(calculate());
@@ -171,7 +268,7 @@ test("unary validation rejects empty numbers and ignores a hidden invalid second
 
 test("shows pending feedback, blocks duplicate submits and discards a reset response", async () => {
   const finish = deferResponse();
-  render(<App />);
+  renderGuided();
   fillAddition();
   fireEvent.click(calculate());
   expect(output()).toHaveTextContent("Calculating");
@@ -188,7 +285,7 @@ test("shows pending feedback, blocks duplicate submits and discards a reset resp
 test("an older response cannot replace a newer result after editing", async () => {
   const finishOld = deferResponse();
   const finishNew = deferResponse();
-  render(<App />);
+  renderGuided();
   fillAddition();
   fireEvent.click(calculate());
   fireEvent.change(field("Second number"), { target: { value: "7" } });
@@ -200,7 +297,7 @@ test("an older response cannot replace a newer result after editing", async () =
 
 test("switching operations suppresses failures from a canceled request", async () => {
   const finish = deferResponse();
-  render(<App />);
+  renderGuided();
   fillAddition();
   fireEvent.click(calculate());
   fireEvent.click(radio("Square root"));
@@ -228,7 +325,7 @@ test("displays recoverable domain, network and service errors without losing inp
       new Response("<html>Bad gateway</html>", { status: 502 }),
     )
     .mockResolvedValueOnce(Response.json({ operation: "divide", result: 4 }));
-  render(<App />);
+  renderGuided();
   await user.click(radio("Division"));
   await user.type(field("First number"), "8");
   await user.type(field("Second number"), "0{Enter}");
@@ -249,7 +346,7 @@ test("displays recoverable domain, network and service errors without losing inp
 test("times out a stalled request and ignores its late result", async () => {
   vi.useFakeTimers();
   const finish = deferResponse();
-  render(<App />);
+  renderGuided();
   fillAddition();
   fireEvent.click(calculate());
   act(() => {
@@ -265,7 +362,7 @@ test("keeps full precision when copying and allows manual copy if clipboard acce
   const user = userEvent.setup();
   const result = 0.30000000000000004;
   fetchMock.mockResolvedValueOnce(Response.json({ operation: "add", result }));
-  render(<App />);
+  renderGuided();
   fillAddition();
   await user.click(calculate());
   const copy = screen.getByRole("button", { name: "Copy result" });

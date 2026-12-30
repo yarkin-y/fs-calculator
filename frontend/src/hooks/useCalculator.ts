@@ -2,22 +2,23 @@ import { useEffect, useRef, useState } from "react";
 import {
   calculate,
   CalculationError,
-  type Calculation,
+  type CalculatorRequest,
   type Operation,
 } from "../api/calculator";
 import { isUnary } from "../lib/operations";
 import { parseOperand } from "../lib/numbers";
 
-type Field = "first" | "second";
+type Field = "first" | "second" | "expression";
 type State =
   | { status: "idle" | "pending" }
   | { status: "invalid"; errors: Partial<Record<Field, string>> }
   | { status: "failed"; message: string }
   | { status: "success"; result: number };
 
-const empty = { first: "", second: "" };
+const empty = { first: "", second: "", expression: "" };
 
 export function useCalculator() {
+  const [keypad, setKeypad] = useState(true);
   const [operation, setOperation] = useState<Operation>("add");
   const [inputs, setInputs] = useState(empty);
   const [state, setState] = useState<State>({ status: "idle" });
@@ -47,7 +48,12 @@ export function useCalculator() {
     setInputs(empty);
   }
 
-  async function send(request: Calculation) {
+  function switchMode() {
+    invalidate();
+    setKeypad(!keypad);
+  }
+
+  async function send(request: CalculatorRequest) {
     const controller = new AbortController();
     active.current = controller;
     setState({ status: "pending" });
@@ -82,6 +88,22 @@ export function useCalculator() {
 
   function submit(): Field | undefined {
     if (active.current) return;
+    if (keypad) {
+      const expression = inputs.expression.trim();
+      if (!expression || expression.length > 512) {
+        setState({
+          status: "invalid",
+          errors: {
+            expression: expression
+              ? "Use at most 512 characters."
+              : "Enter an expression.",
+          },
+        });
+        return "expression";
+      }
+      void send({ expression });
+      return;
+    }
     const first = parseOperand(inputs.first);
     if (isUnary(operation)) {
       if (typeof first === "string") {
@@ -102,5 +124,15 @@ export function useCalculator() {
     void send({ operation, operands: [first, second] });
   }
 
-  return { operation, inputs, state, edit, select, submit, reset };
+  return {
+    keypad,
+    switchMode,
+    operation,
+    inputs,
+    state,
+    edit,
+    select,
+    submit,
+    reset,
+  };
 }

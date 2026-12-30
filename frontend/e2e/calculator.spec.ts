@@ -7,6 +7,7 @@ const calculate = (page: Page) =>
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Guided" }).click();
   await expect(calculate(page)).toBeVisible();
 });
 
@@ -117,6 +118,43 @@ for (const [width, height] of [
   test.describe(width + "px", () => {
     const touch = width <= 768;
     test.use({ viewport: { width, height }, isMobile: touch, hasTouch: touch });
+    test("keypad supports grouped calculations without clipping controls", async ({
+      page,
+    }) => {
+      await page.getByRole("button", { name: "Keypad" }).click();
+      const pad = page.getByRole("group", { name: "Number pad" });
+      await expect(pad).toBeInViewport({ ratio: 1 });
+      const buttons = pad.getByRole("button");
+      expect(
+        await buttons.evaluateAll((keys) =>
+          keys.every((key) => {
+            const box = key.getBoundingClientRect();
+            return box.width >= 44 && box.height >= 44;
+          }),
+        ),
+      ).toBe(true);
+      for (const name of [
+        "2",
+        "Multiply",
+        "Open parenthesis",
+        "3",
+        "Add",
+        "4",
+        "Close parenthesis",
+        "Power",
+        "2",
+        "Calculate",
+      ]) {
+        const button = pad.getByRole("button", { name, exact: true });
+        if (touch) await button.tap();
+        else await button.click();
+      }
+      await expect(output(page)).toHaveText("98");
+      await expect(output(page)).toBeInViewport({ ratio: 1 });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+    });
     test("long results, unary input layout and reset", async ({ page }) => {
       const first = page.getByRole("textbox", { name: "First number" });
       const second = page.getByRole("textbox", { name: "Second number" });

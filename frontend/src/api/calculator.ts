@@ -6,14 +6,20 @@ export type Calculation =
     };
 
 export type Operation = Calculation["operation"];
+export type CalculatorRequest = Calculation | { expression: string };
 
 export class CalculationError extends Error {}
 
-function messageFor(code: string, operation: Operation): string {
+function messageFor(code: string, operation?: Operation): string {
   switch (code) {
+    case "INVALID_EXPRESSION":
+      return "Check the numbers, operators and parentheses.";
     case "DIVISION_BY_ZERO":
+      if (!operation) return "Cannot divide by zero. Check the divisor.";
       return "Cannot divide by zero. Change the second number.";
     case "DOMAIN_ERROR":
+      if (!operation)
+        return "Check the square roots and powers in this expression.";
       return operation === "sqrt"
         ? "Enter zero or a positive number for the square root."
         : "Use a positive exponent for zero and an integer exponent for negative bases.";
@@ -31,15 +37,19 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 export async function calculate(
-  request: Calculation,
+  request: CalculatorRequest,
   signal: AbortSignal,
 ): Promise<number> {
-  const response = await fetch("/api/v1/calculate", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(request),
-    signal,
-  });
+  const operation = "operation" in request ? request.operation : undefined;
+  const response = await fetch(
+    operation ? "/api/v1/calculate" : "/api/v1/evaluate",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+      signal,
+    },
+  );
 
   const invalid = new CalculationError(
     "Unexpected calculator response. Please try again.",
@@ -65,11 +75,11 @@ export async function calculate(
     ) {
       throw invalid;
     }
-    throw new CalculationError(messageFor(error.code, request.operation));
+    throw new CalculationError(messageFor(error.code, operation));
   }
 
   if (
-    data.operation !== request.operation ||
+    data.operation !== operation ||
     typeof data.result !== "number" ||
     !Number.isFinite(data.result)
   ) {

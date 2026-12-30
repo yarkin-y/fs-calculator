@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { formatResult } from "../lib/numbers";
 
 function CopyResult({ text }: { text: string }) {
@@ -30,20 +30,21 @@ function CopyResult({ text }: { text: string }) {
 }
 
 interface Props {
+  children?: ReactNode;
   pending: boolean;
   result: number | undefined;
 }
 
-export function ResultDisplay({ pending, result }: Props) {
+export function ResultDisplay({ pending, result, children }: Props) {
   const text = result === undefined ? undefined : formatResult(result);
   return (
     <section className="display" aria-label="Calculation result">
       <div className="display-top">
-        <span id="result-label">Result</span>
+        {children ?? <span id="result-label">Result</span>}
         {text !== undefined && <CopyResult key={text} text={text} />}
       </div>
       <output
-        aria-labelledby="result-label"
+        aria-label="Result"
         aria-live="polite"
         aria-atomic="true"
         className={text && text.length > 10 ? "long" : undefined}

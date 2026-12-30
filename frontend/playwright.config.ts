@@ -4,9 +4,21 @@ const baseURL = "http://127.0.0.1:5173";
 
 export default defineConfig({
   testDir: "./e2e",
+  projects: [
+    { name: "chromium", use: { browserName: "chromium" } },
+    {
+      name: "firefox",
+      testMatch: "**/keypad.smoke.spec.ts",
+      use: { browserName: "firefox" },
+    },
+    {
+      name: "webkit",
+      testMatch: "**/keypad.smoke.spec.ts",
+      use: { browserName: "webkit" },
+    },
+  ],
   use: {
     baseURL,
-    browserName: "chromium",
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
     actionTimeout: 5000,

@@ -131,6 +131,126 @@ h1 svg {
   font-size: 0.95rem;
 }
 
+.mode {
+  margin-left: auto;
+  margin-right: 0.4rem;
+  padding: 0 0.9rem;
+  font-size: 0.9rem;
+  color: var(--teal);
+  background: #e0f2f1;
+  border-color: #b1d5d2;
+}
+
+#expression {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #d8fff844;
+  border-radius: 0;
+  padding: 0.55rem 0;
+  color: #e1faf5;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+#expression::placeholder {
+  color: #c4dfdf;
+  font-size: 1rem;
+}
+
+#expression:focus {
+  outline: none;
+  border-bottom: 2px solid #96e9d8;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: var(--key-height);
+  gap: clamp(0.45rem, 1.5vw, 0.8rem);
+  margin-top: 1.4rem;
+}
+
+.keypad button {
+  padding: 0;
+  background: linear-gradient(#fff, #f4fafbcc);
+  border-color: #9cb7bc;
+  font-size: 1.45rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    0 2px 3px #123c4812,
+    inset 0 1px 0 white;
+  touch-action: manipulation;
+}
+
+.keypad .function-key {
+  color: #07534f;
+  background: linear-gradient(#e0f2f1, #c9e7e6);
+}
+
+.keypad [data-key="0"] {
+  grid-column: span 2;
+}
+.keypad [data-key="+"],
+.keypad [data-key="="] {
+  grid-row: span 2;
+}
+
+.keypad button[data-key="="] {
+  background: linear-gradient(160deg, #087b75, #005a55);
+  border-color: #005a55;
+  color: white;
+  font-size: 2rem;
+  box-shadow:
+    0 4px 8px #004e5028,
+    inset 0 1px 0 #ffffff44;
+}
+
+.keypad :disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+.keypad button:active {
+  filter: brightness(0.88);
+}
+
+@media (hover: hover) {
+  .mode:hover {
+    background: #ffffffab;
+  }
+  .keypad button:enabled:hover {
+    border-color: var(--teal);
+    filter: brightness(0.96);
+  }
+}
+
+@media (max-width: 23rem) {
+  h1 svg {
+    display: none;
+  }
+}
+
+@media (max-width: 26rem) {
+  .mode {
+    margin-right: 0;
+    font-size: 0.875rem;
+    padding: 0 0.4rem;
+  }
+  .keypad {
+    margin-top: 1rem;
+  }
+  .keypad button {
+    border-radius: 0.75rem;
+    font-size: 1.25rem;
+  }
+  #expression {
+    font-size: 1.05rem;
+  }
+}
+
 .display {
   margin-top: 1.25rem;
   container-type: inline-size;
