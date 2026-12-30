@@ -1,6 +1,6 @@
 # Delivery status
 
-**Phase 1 complete, awaiting engineer review.** Phase 0 was approved. Stop here until the engineer explicitly authorizes Phase 2. Each subsequent phase has the same review rule.
+**Phase 1 approved. Phase 2 in progress.** Stop for engineer review before Phase 3.
 
 ## Phase 1 · Initialization
 
@@ -17,7 +17,7 @@ $env:Path = "$toolsRoot\node-v24.24.0-win-x64;$toolsRoot\go1.27.5\go\bin;$env:Pa
 
 ## Phase 0 · Inspection on 2026-12-30
 
-- Windows x64, PowerShell 5.1, Git 2.52.0.windows.1. Existing `master` at `553cdaf`, author identity configured, `core.autocrlf=true`, no remote or upstream. Initial tracked files were `README.md` and `assets/icon.svg`. Preserve both and the untracked `PROMPT.md`. No pre-existing repository agent instructions found.
+- Windows x64, PowerShell 5.1, Git 2.52.0.windows.1. Existing `master` at `553cdaf`, author identity configured, `core.autocrlf=true`, no remote or upstream at inspection. Initial tracked files were `README.md` and `assets/icon.svg`. The engineer approved publishing the original [project brief](../PROMPT.md) after Phase 1.
 - Go, Node.js and npm were initially absent. No local C compiler, Playwright or govulncheck detected on PATH. Plan Linux race checks if Windows lacks a compatible C toolchain.
 - Docker CLI 29.8.2 is installed. The `desktop-linux` engine pipe was unavailable and the Docker WSL distribution was stopped. Before container checks, start Docker Desktop and confirm the server with `docker version`. Remote CI needs a GitHub remote and an authorized push.
 - Reviewed [architecture and toolchain targets](architecture.md) against release and package metadata. Defined the [API contract](api.md).
