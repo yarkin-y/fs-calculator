@@ -1,6 +1,6 @@
 # Delivery status
 
-**Phase 6 is ready for final review.** Phase 5 was approved. The [roadmap](../ROADMAP.md) records all milestones.
+**Phase 6 is approved.** The [roadmap](../ROADMAP.md) records all milestones.
 
 ## Phase 6 · Release verification
 
@@ -16,7 +16,7 @@ Verified a clean Git archive of `d204e96` on Windows x64 with Docker Desktop run
 | Repository | Reviewed the tracked files, documentation links, JSON examples, Git diff and ignore rules. No dependencies, generated builds or coverage reports are tracked. The original brief is unchanged. |
 | Security and CI | npm audit and govulncheck reported no known vulnerabilities. Gitleaks 8.30.1 reported no leaks in Git history. The workflow passed actionlint. |
 
-The [Phase 5 GitHub Actions run](https://github.com/yarkin-y/fs-calculator/actions/runs/52829777886) was still queued at review time. Hosted checks and artifact uploads remain unverified. Local reports can be regenerated with the [test commands](../README.md#tests-and-coverage). Mobile checks used emulation. Physical devices, dedicated screen readers and other container architectures remain unverified.
+The [Phase 5 GitHub Actions run](https://github.com/yarkin-y/fs-calculator/actions/runs/52829777886) was still queued at review time. See [Calculator CI](https://github.com/yarkin-y/fs-calculator/actions/workflows/ci.yml) for hosted results and artifacts by commit. Local reports can be regenerated with the [test commands](../README.md#tests-and-coverage). Mobile checks used emulation. Physical devices, dedicated screen readers and other container architectures remain unverified.
 
 ## Phase 5 · Production packaging and CI
 
