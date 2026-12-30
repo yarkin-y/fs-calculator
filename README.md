@@ -2,6 +2,8 @@
 
 # FS-Calculator
 
+> I built this calculator for Sezzle’s Junior Software Engineer take-home assignment.
+
 FS-Calculator evaluates arithmetic expressions with a React and TypeScript interface and a stateless Go API. Type an expression or use the number pad. For a single operation, choose **Guided** to enter each number separately. Go handles all arithmetic in both modes.
 
 <p align="center">
@@ -191,4 +193,6 @@ Both modes call the same Go arithmetic package so that precedence, domain checks
 - [API contract](docs/api.md) defines the operations and errors.
 - [Progress](docs/progress.md) records verified milestones and outstanding work.
 
-Created in [T3 Code](https://t3.codes).
+## AI-assisted development
+
+I used [T3 Code](https://t3.codes) to work through the [project brief](PROMPT.md) in stages. My [development prompts](docs/ai-prompts.md) show what I asked for and what I changed after reviewing the first version.
