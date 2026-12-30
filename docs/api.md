@@ -1,6 +1,6 @@
 # Calculator API v1
 
-Phase 0 contract for the planned service. Responses use `application/json`. Paths and operation identifiers are case-sensitive.
+The Go server listens at `http://localhost:8080` by default. Responses use `application/json`. Paths and operation identifiers are case-sensitive.
 
 ## POST /api/v1/calculate
 

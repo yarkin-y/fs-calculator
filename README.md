@@ -2,19 +2,70 @@
 
 # FS-Calculator
 
-FS-Calculator is a React and Go project for a seven-operation calculator. The current milestone provides a buildable workspace. The frontend renders a heading, and the Go executable exits without starting a listener. Arithmetic, HTTP endpoints and the calculator controls are pending.
+FS-Calculator is a seven-operation calculator with a stateless Go API and a React frontend. The API is ready to run independently. The frontend currently renders the application heading. Calculator controls and frontend integration are pending.
 
 ## Prerequisites
 
-Use Go 1.27.5, Node.js 24.24.0 and npm 11.21.3. Run the following checks from a checkout of the repository.
+Use Go 1.27.5 for the backend, plus Node.js 24.24.0 and npm 11.21.3 for the frontend.
 
 ```sh
+git clone https://github.com/yarkin-y/fs-calculator.git
+cd fs-calculator
 go version
 node --version
 npm --version
 ```
 
 On Windows, use `npm.cmd` in place of `npm` if PowerShell restricts script execution. No environment file or credentials are required.
+
+## Backend
+
+From the repository root, start the API with the Go standard library.
+
+```sh
+cd backend
+go run ./cmd/server
+```
+
+The server listens on all interfaces on port 8080 by default. Set `PORT` to an integer from 1 through 65535 to change it. Ctrl+C or SIGTERM stops new connections and allows active requests up to ten seconds to finish.
+
+### API examples
+
+Run the following in a second POSIX shell. The health check returns `{"status":"ok"}`. The calculation endpoint accepts one JSON object up to 4,096 bytes and returns the operation and numeric result.
+
+```sh
+curl -fsS http://localhost:8080/healthz
+url=http://localhost:8080/api/v1/calculate
+curl -sS -H 'Content-Type: application/json' -d '{"operation":"add","operands":[12,8]}' "$url"
+curl -sS -H 'Content-Type: application/json' -d '{"operation":"subtract","operands":[10,4]}' "$url"
+curl -sS -H 'Content-Type: application/json' -d '{"operation":"multiply","operands":[6,7]}' "$url"
+curl -sS -H 'Content-Type: application/json' -d '{"operation":"divide","operands":[20,4]}' "$url"
+curl -sS -H 'Content-Type: application/json' -d '{"operation":"power","operands":[2,8]}' "$url"
+curl -sS -H 'Content-Type: application/json' -d '{"operation":"sqrt","operands":[144]}' "$url"
+curl -sS -H 'Content-Type: application/json' -d '{"operation":"percentage","operands":[25]}' "$url"
+```
+
+For example, percentage converts a single operand to its value divided by 100. The final request returns HTTP 200 with `{"operation":"percentage","result":0.25}`. Division by either sign of zero returns HTTP 422 with `{"error":{"code":"DIVISION_BY_ZERO","message":"Cannot divide by zero."}}`.
+
+All arithmetic uses finite binary64 values. The server rejects undefined real results, including zero raised to zero. See the [API contract](docs/api.md) for precision limits, operand counts, status codes and error handling.
+
+### Backend checks
+
+Run these from `backend/`. Formatting is clean when `gofmt` prints no paths. Race detection requires cgo and a compatible C compiler. The normal build has no third-party module dependencies.
+
+```sh
+go mod verify
+gofmt -l .
+go vet ./...
+go test ./...
+go test -race ./...
+go test '-coverprofile=coverage.out' ./...
+go tool cover '-func=coverage.out'
+go tool cover '-html=coverage.out' '-o=coverage.html'
+go build ./cmd/server
+```
+
+Open `backend/coverage.html` for the statement report. The Phase 2 run measured 100% in arithmetic, 96.9% in HTTP handling, 50% in server startup and lifecycle, and 86.6% overall. The build produces `server` (`server.exe` on Windows).
 
 ## Frontend
 
@@ -44,25 +95,10 @@ The build type-checks the project and writes to `dist/`. Vitest runs the React T
 
 The statement and branch thresholds are each 80%. Coverage includes TypeScript source under `src/` except tests, test setup and `main.tsx`, which only mounts React. The initial component has one executable statement and no branches.
 
-## Backend
-
-From the repository root, verify and compile the Go entry point.
-
-```sh
-cd backend
-go mod verify
-gofmt -l .
-go vet ./...
-go test ./...
-go build ./cmd/server
-```
-
-Formatting is clean when `gofmt` prints no paths. The module has no external dependencies or tests yet. The build produces `server` (`server.exe` on Windows).
-
 ## Project reference
 
-- [Architecture](docs/architecture.md) describes the proposed runtime and source layout.
-- [API contract](docs/api.md) defines the planned operations and errors.
+- [Architecture](docs/architecture.md) describes the runtime and source layout.
+- [API contract](docs/api.md) defines the operations and errors.
 - [Progress](docs/progress.md) records verified milestones and outstanding work.
 
 Created in [T3 Code](https://t3.codes).

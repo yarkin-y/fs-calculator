@@ -1,6 +1,24 @@
 # Delivery status
 
-**Phase 1 approved. Phase 2 in progress.** Stop for engineer review before Phase 3.
+**Phase 2 complete, awaiting engineer review.** Stop until the engineer explicitly approves Phase 3.
+
+## Phase 2 · Backend
+
+- Published the original [project brief](../PROMPT.md) with the existing history in the [public repository](https://github.com/yarkin-y/fs-calculator). The default branch is `master`.
+- Implemented all seven operations, strict JSON validation, consistent errors, health checks, structured logging, HTTP timeouts and graceful shutdown. The frontend remains the Phase 1 shell.
+- Verified the compiled server on port 8080 with the seven README requests, health check, division by negative zero, invalid domain, overflow, null operand, error recovery and a 4,097-byte body.
+- Module checks, gofmt, vet, build, all 12 top-level tests and the race detector passed. The shutdown test verified that an active request completes after the listener closes. `govulncheck` v1.11.0 reported no vulnerabilities.
+- Go statement coverage was 100% for calculator, 96.9% for HTTP, 50% for the server command and 86.6% overall. No exclusions. The [README](../README.md) lists commands and report locations.
+
+For local Windows race and vulnerability checks, activate the toolchain from Phase 1 below, then run these commands from `backend/`. LLVM-MinGW and govulncheck are user-local tools outside the project.
+
+```powershell
+$env:Path = "$toolsRoot\llvm-mingw-20261215-ucrt-x86_64\bin;$toolsRoot\bin;$env:Path"
+$env:CC = 'clang'
+$env:CGO_ENABLED = '1'
+go test -race ./...
+govulncheck ./...
+```
 
 ## Phase 1 · Initialization
 
@@ -29,7 +47,6 @@ $env:Path = "$toolsRoot\node-v24.24.0-win-x64;$toolsRoot\go1.27.5\go\bin;$env:Pa
 
 | Phase | Acceptance gate |
 | --- | --- |
-| 2 · Backend | Exercise all seven operations and failures through Go HTTP handlers. Run formatting, vet, tests, race checks, build and coverage. Target ≥90% arithmetic and ≥80% overall statement coverage. |
 | 3 · Frontend | Exercise all seven operations against Go. Verify validation, pending, reset, stale responses and recovery with component tests. Pass formatting, lint, types and build. Target ≥80% statements and branches. |
 | 4 · Integration | Verify real API traffic, all operations, errors and recovery, keyboard use and rendered layouts at 320, 390, 768 and 1440 px. Run focused Playwright tests. |
 | 5 · Deployment and CI | Build and run the non-root image. Smoke-test UI, API and health. Configure least-privilege GitHub Actions for checks, coverage artifacts, builds and end-to-end tests. |

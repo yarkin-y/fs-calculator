@@ -1,6 +1,6 @@
 # Calculator architecture
 
-The frontend and backend entry points are initialized. The request flow and production runtime below describe the target design. See [delivery status](progress.md) for verified functionality.
+The Go API runs independently. The React interaction flow and production packaging below describe the target design. See [delivery status](progress.md) for verified functionality.
 
 ## Request flow
 
@@ -29,6 +29,10 @@ Use tabular numerals, visible focus, a non-color selection cue, touch-friendly t
 
 ## Runtime
 
-During development Vite on port 5173 proxies `/api` and `/healthz` to Go on port 8080. Production uses relative URLs on one origin. Reserve API routes before serving static files. No wildcard CORS or HTML fallback for API errors.
+Go listens on `PORT` (default 8080). It limits request bodies before decoding and uses the standard library's `encoding/json/v2` to reject duplicate names, invalid UTF-8 and unknown fields. Operands are decoded separately so null cannot silently become zero. The pure calculator validates arity and finite values even when called outside HTTP.
+
+HTTP headers have a five-second read deadline. Reads, writes and graceful shutdown each have a ten-second deadline. Idle connections expire after one minute. Structured logs omit query strings and operands. The server sends JSON errors even for unknown paths.
+
+During frontend integration Vite on port 5173 will proxy `/api` and `/healthz` to Go. Production will use relative URLs on one origin. Reserve API routes before serving static files. No wildcard CORS or HTML fallback for API errors.
 
 Build frontend assets and the Go binary in separate Docker stages. Copy only runtime files into a minimal non-root image. One Go process serves both on `PORT` (default 8080). Bound HTTP reads, writes, idle time and shutdown. Log status, route and duration with `slog`, omitting operands and bodies. Restrict assets to the same origin, prevent framing and MIME sniffing, and avoid caching API results.
