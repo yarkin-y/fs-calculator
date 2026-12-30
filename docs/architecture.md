@@ -1,0 +1,34 @@
+# Calculator architecture
+
+Phase 0 design. The application has yet to be initialized.
+
+## Request flow
+
+A React form sends one operation and its operands to the [calculation API](api.md). Go owns validation, arithmetic and error classification. One stateless request produces one result. There is no history or account data to persist.
+
+| Planned location | Responsibility |
+| --- | --- |
+| `frontend/src/components`, `styles` | Semantic form, operation selector, labeled operands, result and feedback |
+| `frontend/src/hooks`, `lib` | Interaction state, complete numeric input validation and display formatting |
+| `frontend/src/api` | Typed relative Fetch requests, cancellation and runtime response validation |
+| `backend/internal/calculator` | Pure Go operations, arity, finite values and domain rules, independent of HTTP |
+| `backend/internal/httpapi` | Strict JSON decoding, routing, status mapping and safe JSON responses |
+| `backend/cmd/server` | Configuration, static assets, timeouts, structured logging and graceful shutdown |
+| `e2e` | Playwright tests against the running UI and Go service |
+
+Use a native radio group with accessible operation names. Show and submit only applicable fields. Accept signed decimals and scientific notation after validating the whole string. Keep input as text until submission. Reject blank, partial and non-finite values. Allow Enter to submit. While pending, block duplicate submission. Edits and reset invalidate the request and abort Fetch. Only the current request may update feedback or results. Preserve inputs on failure so users can retry.
+
+Use tabular numerals, visible focus, a non-color selection cue, touch-friendly targets and live status and error text. Start with legible opaque surfaces and layer subtle translucency and reduced-motion-aware effects in CSS. The [Liquid Glass components](https://github.com/bilalgursen/liquid-glass#the-set) use WebGL2 and Tailwind, with additional UI SDK packages for buttons and inputs. Native controls cover this form without the extra rendering path or dependencies. No component adopted.
+
+## Toolchain decisions
+
+- Target [Go 1.27.5](https://go.dev/doc/devel/release#go1.27.0) with the standard library for HTTP, JSON, math, logging and tests.
+- Use [Node.js 24.24.0 LTS with npm 11.21.3](https://nodejs.org/en/download/archive/v24.24.0). This line meets the requirements of [Vite](https://vite.dev/guide/), [Vitest](https://vitest.dev/guide/) and [Playwright](https://playwright.dev/docs/intro#system-requirements).
+- Plan React and React DOM 19.3.1, strict TypeScript 6.0.3, Vite 8.4.6, ESLint 10.17.0 and Prettier 3.10.3. [typescript-eslint 8.79.0](https://registry.npmjs.org/typescript-eslint/8.79.0) requires TypeScript below 6.1.
+- Use Vitest 5.1.2 with matching V8 coverage, React Testing Library 16.3.3 and Playwright 1.66.1. Check dependency resolution during initialization. Pin direct versions, commit the npm lockfile and Go module metadata, and align local, CI and Docker toolchains.
+
+## Runtime
+
+During development Vite on port 5173 proxies `/api` and `/healthz` to Go on port 8080. Production uses relative URLs on one origin. Reserve API routes before serving static files. No wildcard CORS or HTML fallback for API errors.
+
+Build frontend assets and the Go binary in separate Docker stages. Copy only runtime files into a minimal non-root image. One Go process serves both on `PORT` (default 8080). Bound HTTP reads, writes, idle time and shutdown. Log status, route and duration with `slog`, omitting operands and bodies. Restrict assets to the same origin, prevent framing and MIME sniffing, and avoid caching API results.

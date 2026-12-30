@@ -1,0 +1,69 @@
+# Calculator API v1
+
+Phase 0 contract for the planned service. Responses use `application/json`. Paths and operation identifiers are case-sensitive.
+
+## POST /api/v1/calculate
+
+Send `Content-Type: application/json` with optional UTF-8 charset. Limit the body to 4,096 bytes including whitespace. Require one UTF-8 JSON object with exactly two unique keys, `operation` and `operands`. Only whitespace may follow it.
+
+Example request
+
+```json
+{"operation":"add","operands":[12,8]}
+```
+
+Successful response (200 OK)
+
+```json
+{"operation":"add","result":20}
+```
+
+The response echoes the operation and returns a finite JSON number. The ordered array contains exactly the indicated number of JSON numbers. Never coerce strings, booleans, missing values or nulls to numbers.
+
+| Operation | Operands | Meaning | Example operands | Result |
+| --- | --- | --- | --- | --- |
+| `add` | a, b | a + b | `[12,8]` | 20 |
+| `subtract` | a, b | a − b | `[10,4]` | 6 |
+| `multiply` | a, b | a × b | `[6,7]` | 42 |
+| `divide` | a, b | a ÷ b | `[20,4]` | 5 |
+| `power` | a, b | a raised to b | `[2,8]` | 256 |
+| `sqrt` | a | Principal real square root | `[144]` | 12 |
+| `percentage` | a | a ÷ 100, independent of context | `[25]` | 0.25 |
+
+### Numeric policy
+
+Use IEEE 754 binary64 for real values, including zero, negatives, decimals and scientific notation. Decimal inputs round to the nearest representable value, ties to even. Magnitudes above the finite range (about 1.798 × 10³⁰⁸) can overflow. Tiny magnitudes may round to zero. Apply domain checks to the converted values. Use the safe integer range ±(2⁵³ − 1) when adjacent integers must remain distinguishable.
+
+Do not round to a fixed number of decimal places. For example, adding 0.1 and 0.2 can return 0.30000000000000004. Preserve the round-trippable value and display signed zero as 0. Compare inexact results with appropriate tolerances.
+
+## GET /healthz
+
+Return 200 OK when the server can respond. No request body is needed.
+
+```json
+{"status":"ok"}
+```
+
+## Errors
+
+Handled errors use this envelope. Clients branch on the stable code. The human-readable message must be safe to display.
+
+```json
+{"error":{"code":"DIVISION_BY_ZERO","message":"Cannot divide by zero."}}
+```
+
+| HTTP | Code | Condition |
+| --- | --- | --- |
+| 400 | `INVALID_REQUEST` | Empty or malformed JSON, invalid UTF-8, non-object body, duplicate or unknown key, trailing content, or missing, empty, null or non-string operation |
+| 400 | `INVALID_OPERATION` | Unrecognized nonempty operation string |
+| 400 | `INVALID_OPERANDS` | Missing or non-array operands, wrong count, null or non-numeric element, or number outside finite range such as `1e400` |
+| 404 | `NOT_FOUND` | Unknown API path, including a trailing slash on the calculation route |
+| 405 | `METHOD_NOT_ALLOWED` | Wrong method on a known path. Include `Allow: POST` for calculation or `Allow: GET` for health |
+| 413 | `REQUEST_TOO_LARGE` | Body exceeds 4,096 bytes |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Missing, malformed or unsupported calculation content type or charset |
+| 422 | `DIVISION_BY_ZERO` | Divisor is positive or negative zero |
+| 422 | `DOMAIN_ERROR` | Square root of a negative number, `0^0`, zero raised to a negative power, a negative base raised to a non-integer power, or another undefined real result |
+| 422 | `NUMERIC_OVERFLOW` | Valid finite inputs yield an infinite result |
+| 500 | `INTERNAL_ERROR` | Unexpected server failure. Omit internal details |
+
+Validate route, method, media type, size, JSON structure, operation, operands and math in that order. Bare `NaN` and `Infinity` are malformed JSON. Never return the UI for an API error. HTTP HEAD responses omit the body.
