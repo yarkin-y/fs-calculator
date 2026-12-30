@@ -1,10 +1,12 @@
 # Calculator API v1
 
-The Go server listens at `http://localhost:8080` by default. Responses use `application/json`. Paths and operation identifiers are case-sensitive.
+The default base URL is `http://localhost:8080`. API responses use `application/json` and `Cache-Control: no-store`. Paths, field names and operation identifiers are case-sensitive. The API is stateless and requires no credentials. The browser uses same-origin requests through Vite in development or Go in production.
+
+Both POST endpoints accept one UTF-8 JSON object with unique keys. Send `Content-Type: application/json` with an optional `charset=utf-8` parameter. The body limit is 4,096 bytes including whitespace. Unknown keys and trailing JSON values are rejected. The [curl examples](../README.md#api-examples) exercise every operation and a failure response.
 
 ## POST /api/v1/evaluate
 
-The keypad sends one UTF-8 JSON object containing only an `expression` string. The same media type and 4,096-byte body limit apply to both POST endpoints. Expressions are limited to 512 Unicode characters including whitespace.
+The keypad sends an `expression` string as the only field. The limit is 512 Unicode code points after JSON decoding, including whitespace.
 
 ```json
 {"expression":"(48 + 12) × 3 − √(81)"}
@@ -27,11 +29,11 @@ Go evaluates the following forms in descending precedence.
 | Multiplication and division | `*` or `×` and `/` or `÷` evaluate left to right. A following group or root implies multiplication at the same precedence, as in `2(3+4)` or `3√9`. |
 | Addition and subtraction | `+`, `-` and `−` evaluate left to right. |
 
-Use explicit multiplication between numeric literals. Whitespace between tokens is allowed. Each intermediate operation follows the same finite binary64 and domain rules as the guided endpoint. The parser accepts no variable names or arbitrary code.
+Use explicit multiplication between numeric literals. Spaces, tabs and line breaks may separate tokens. A decimal point needs at least one digit after it. For example, `.5` is valid and `5.` is incomplete. The lowercase function `sqrt` requires parentheses. Each intermediate result follows the same finite binary64 and domain rules as the guided endpoint. The parser accepts no variable names or arbitrary code.
 
 ## POST /api/v1/calculate
 
-Send `Content-Type: application/json` with optional UTF-8 charset. Limit the body to 4,096 bytes including whitespace. Require one UTF-8 JSON object with exactly two unique keys, `operation` and `operands`. Only whitespace may follow it.
+Guided mode sends exactly two fields, an `operation` string and an ordered `operands` array. Use JSON numbers here. For example, spell one half as `0.5` because JSON requires a digit before the decimal point.
 
 Example request
 
@@ -94,4 +96,4 @@ Handled errors use this envelope. Clients branch on the stable code. The human-r
 | 422 | `NUMERIC_OVERFLOW` | Valid finite inputs yield an infinite result |
 | 500 | `INTERNAL_ERROR` | Unexpected server failure. Omit internal details |
 
-Validate route, method, media type, size, JSON structure, operation, operands and math in that order. Bare `NaN` and `Infinity` are malformed JSON. Never return the UI for an API error. HTTP HEAD responses omit the body.
+The server checks the route, method, media type, size and JSON structure first. Bare `NaN` and `Infinity` are malformed JSON. The guided route then checks the operation, operands and mathematical domain in order. Expression syntax errors take priority over mathematical errors. For example, `1/0)` returns 400 and `1/0` returns 422. Unknown API routes never serve the UI. HTTP HEAD responses omit the body.

@@ -1,6 +1,22 @@
 # Delivery status
 
-**Phase 5 complete, awaiting engineer review.** Phase 4.1 was approved. [Phase 6](../ROADMAP.md) requires explicit approval and has not started.
+**Phase 6 is ready for final review.** Phase 5 was approved. The [roadmap](../ROADMAP.md) records all milestones.
+
+## Phase 6 · Release verification
+
+Verified a clean Git archive of `d204e96` on Windows x64 with Docker Desktop running Linux/amd64 containers. This phase changes documentation only. The application, configuration and dependency lockfile are unchanged.
+
+| Check | Result |
+| --- | --- |
+| API and UI | All ten [README requests](../README.md#api-examples) returned the expected responses against the rebuilt image, including all seven operations, an expression, health and division by zero. Checked JSON errors for 400, 404, 405 and 413 as well. |
+| Go | Module checks, formatting, vet, build, 18 top-level tests and race checks passed. Statement coverage was 89.2% overall, 100% in arithmetic, 97.0% in HTTP and 52.1% in the server command. |
+| Frontend | A clean install preserved the lockfile. Formatting, lint, type checks, 60 tests and production build passed. Coverage reached 172/172 statements and 181/183 branches. |
+| Integration | All 23 Playwright tests passed twice, once with Go and Vite and once against the production image. Tests covered both modes, all operations, keyboard input, error recovery and four viewport widths across the suite. |
+| Deployment | A Docker build without layer cache passed. The container ran as UID 65532 with a read-only filesystem and all capabilities dropped. Verified security and cache headers, health, static assets and shutdown with exit code 0. |
+| Repository | Reviewed the tracked files, documentation links, JSON examples, Git diff and ignore rules. No dependencies, generated builds or coverage reports are tracked. The original brief is unchanged. |
+| Security and CI | npm audit and govulncheck reported no known vulnerabilities. Gitleaks 8.30.1 reported no leaks in Git history. The workflow passed actionlint. |
+
+The [Phase 5 GitHub Actions run](https://github.com/yarkin-y/fs-calculator/actions/runs/52829777886) was still queued at review time. Hosted checks and artifact uploads remain unverified. Local reports can be regenerated with the [test commands](../README.md#tests-and-coverage). Mobile checks used emulation. Physical devices, dedicated screen readers and other container architectures remain unverified.
 
 ## Phase 5 · Production packaging and CI
 

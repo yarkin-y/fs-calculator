@@ -1,6 +1,6 @@
 # FS-Calculator roadmap
 
-Phase 5 is ready for review. Phase 6 requires explicit approval. The [project brief](PROMPT.md) defines the original scope and [progress log](docs/progress.md) records validation results and limitations.
+Phase 5 is approved. Phase 6 is ready for final review. The [project brief](PROMPT.md) defines the original scope and the [progress log](docs/progress.md) records verification results and limitations.
 
 | Phase | Status | Scope and acceptance criteria |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ Phase 5 is ready for review. Phase 6 requires explicit approval. The [project br
 | 3 · Frontend | Approved | Deliver responsive, accessible controls with typed requests, validation, cancellation and retry. Verify the client against Go and run component tests. |
 | 4 · Integration | Partially accepted | Exercise the real services through Chromium. Check all operations, keyboard input, error recovery and four viewport widths. Address the requested follow-up in 4.1. |
 | 4.1 · Keypad and expressions | Approved | Make the number pad the default, retain guided entry, evaluate chained expressions and parentheses in Go, add Firefox and WebKit smoke tests, publish desktop and mobile screenshots, and document clipboard requirements. |
-| 5 · Packaging and CI | Awaiting review | Build and run one non-root container serving the UI, API and health route. Verify the running image and configure GitHub Actions checks and coverage artifacts. |
-| 6 · Release verification | Pending approval | Reproduce setup, examples, tests, coverage and deployment. Review documentation, security findings, tracked files and the complete handoff checklist. |
+| 5 · Packaging and CI | Approved | Build and run one non-root container serving the UI, API and health route. Verify the running image and configure GitHub Actions checks and coverage artifacts. |
+| 6 · Release verification | Awaiting final review | Reproduce setup, examples, tests, coverage and deployment. Review documentation, security findings, tracked files and the complete handoff checklist. |
 
 Update this table at each milestone or scope change. Record the evidence in the progress log and ask for review before starting the next phase.

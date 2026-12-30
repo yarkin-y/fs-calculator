@@ -1,6 +1,6 @@
 # Calculator architecture
 
-The React interface uses the independently runnable Go API. Production packaging is planned. See [delivery status](progress.md) for verified functionality.
+React and Go run separately during development. In production a single Go process serves the compiled UI and the API from one origin. The [README](../README.md#getting-started) covers both setups.
 
 ## Request flow
 
@@ -18,16 +18,23 @@ The default keypad posts one complete expression to `/api/v1/evaluate`. Guided m
 
 The keypad edits the current selection or inserts at the caret. After evaluation, an operator at the end starts a new expression with the previous result. Guided mode uses a native radio group. A unary operation hides the second input and omits it from validation and submission. Returning to a binary operation restores the entered text. Mode changes preserve drafts and cancel pending requests. Reset clears both drafts.
 
-The calculator hook owns one active AbortController. Edits, selection changes and reset cancel Fetch and clear feedback. A canceled request cannot replace a newer result even if its response arrives late. Duplicate requests are blocked while pending. A 12-second client timeout bounds the wait and preserves inputs for retry. The typed client validates the echoed operation and finite result, then maps service codes to local messages.
+The calculator hook owns one active AbortController. Edits, operation changes, mode switches and reset cancel Fetch and clear feedback. A canceled request cannot replace a newer result even if its response arrives late. Duplicate requests are blocked while pending. A 12-second client timeout bounds the wait and preserves inputs for retry. The typed client checks the response media type and finite result, verifies the echoed operation in Guided mode and maps service codes to local messages.
 
-Use tabular numerals, visible focus, a non-color selection cue, touch-friendly targets and live status and error text. Start with legible opaque surfaces and layer subtle translucency and reduced-motion-aware effects in CSS. The [Liquid Glass components](https://github.com/bilalgursen/liquid-glass#the-set) use WebGL2 and Tailwind, with additional UI SDK packages for buttons and inputs. Native controls cover this form without the extra rendering path or dependencies. No component adopted.
+The UI uses tabular numerals, visible focus, a non-color selection cue, touch-friendly targets and live status and error text. CSS adds translucency and respects reduced motion. The [Liquid Glass components](https://github.com/bilalgursen/liquid-glass#the-set) use WebGL2 and Tailwind, with additional UI SDK packages for buttons and inputs. Native controls cover this form without the extra rendering path or dependencies.
+
+## Design trade-offs
+
+- The two POST routes separate a predictable operation-and-operands contract from free-form expressions. The parser accepts a small arithmetic grammar and limits input to 512 characters to bound recursion. Validating and computing in Go keeps the same domain and precision rules in both modes. Each calculation needs a network round trip, so the interface keeps inputs available for retry.
+- Binary64 maps directly to Go and browser numbers. It can round decimals and large integers. The UI preserves the returned value for copying and chaining. See the [numeric policy](api.md#numeric-policy) for limits.
+- Each request contains the complete calculation. Drafts live in React state until reset or reload. There is no database, user session or calculation history.
+- Packaging the assets with the server keeps client and API versions together. An interface change requires a new image. Deploy the application at the origin root because its asset and API paths start with `/`. A public deployment needs HTTPS termination upstream.
 
 ## Toolchain decisions
 
 - Target [Go 1.27.5](https://go.dev/doc/devel/release#go1.27.0) with the standard library for HTTP, JSON, math, logging and tests.
 - Use [Node.js 24.24.0 LTS with npm 11.21.3](https://nodejs.org/en/download/archive/v24.24.0). This line meets the requirements of [Vite](https://vite.dev/guide/), [Vitest](https://vitest.dev/guide/) and [Playwright](https://playwright.dev/docs/intro#system-requirements).
 - React and React DOM 19.3.1, strict TypeScript 6.0.3, Vite 8.4.6, ESLint 10.17.0 and Prettier 3.10.3 are pinned in [package.json](../frontend/package.json). [typescript-eslint 8.79.0](https://registry.npmjs.org/typescript-eslint/8.79.0) requires TypeScript below 6.1.
-- Vitest 5.1.2 with matching V8 coverage and React Testing Library 16.3.3 run component tests. Playwright 1.66.1 starts separate Go and Vite processes for the full Chromium suite and focused Firefox and WebKit checks. API responses are observed directly. The network recovery test switches the browser context offline and back online.
+- Vitest 5.1.2 with matching V8 coverage and React Testing Library 16.3.3 run component tests. Playwright 1.66.1 starts Go and Vite locally or targets the running image with `TEST_CONTAINER=1`. The Chromium suite and focused Firefox and WebKit checks use real API responses. The network recovery test switches the browser context offline and back online.
 
 ## Runtime
 

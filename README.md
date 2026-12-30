@@ -18,7 +18,18 @@ FS-Calculator evaluates arithmetic expressions with a React and TypeScript inter
 
 Both modes accept signed decimal numbers and scientific notation such as `-0.25` and `1.5e3`. On touch devices, choose **Full keyboard** in Guided mode if you need a minus sign or `e`. Switching modes keeps your drafts. Editing, switching or resetting cancels a pending request. **Reset** clears both drafts.
 
-## Run with Docker
+## Getting started
+
+From a new terminal, check out the project. If you already have a checkout, start at its root. Neither setup needs credentials or an environment file.
+
+```sh
+git clone https://github.com/yarkin-y/fs-calculator.git
+cd fs-calculator
+```
+
+Choose [Docker](#run-with-docker) to run the complete application or [local development](#local-development) to work on the two services separately.
+
+### Run with Docker
 
 Use Docker with BuildKit and Linux containers. This setup was verified with Docker Engine 29.8.2. Run these commands at the repository root. Docker builds both projects, so this path requires no local Go or Node installation.
 
@@ -37,23 +48,17 @@ docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges -e P
 
 This example serves the calculator at [http://localhost:18080](http://localhost:18080). For public access, terminate HTTPS at a reverse proxy.
 
-## Local development prerequisites
+### Local development
 
-Use Go 1.27.5 for the backend, plus Node.js 24.24.0 and npm 11.21.3 for the frontend.
+Use Go 1.27.5 for the backend, plus Node.js 24.24.0 and npm 11.21.3 for the frontend. On Windows, use `npm.cmd` in place of `npm` if PowerShell restricts script execution.
 
 ```sh
-git clone https://github.com/yarkin-y/fs-calculator.git
-cd fs-calculator
 go version
 node --version
 npm --version
 ```
 
-On Windows, use `npm.cmd` in place of `npm` if PowerShell restricts script execution. No environment file or credentials are required.
-
-## Backend
-
-From the repository root, start the API with the Go standard library.
+In the first terminal, start the Go API.
 
 ```sh
 cd backend
@@ -62,9 +67,25 @@ go run ./cmd/server
 
 The server listens on all interfaces on port 8080 by default. Set `PORT` to an integer from 1 through 65535 to change it. Ctrl+C or SIGTERM stops new connections and allows active requests up to ten seconds to finish.
 
-### API examples
+In a second terminal at the repository root, install the locked dependencies and start Vite.
 
-Run the following in a second POSIX shell. The health check returns `{"status":"ok"}`. The calculation endpoint accepts one JSON object up to 4,096 bytes and returns the operation and numeric result.
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open [http://localhost:5173](http://localhost:5173). Vite requires this port and forwards `/api` and `/healthz` requests to `127.0.0.1:8080`. Leave the API on port 8080 for this setup. Stop each server with Ctrl+C.
+
+## API examples
+
+Run these examples in a POSIX shell with the API or container running. Both POST routes accept a single UTF-8 JSON object up to 4,096 bytes. Set `Content-Type: application/json`. The `-d` option tells curl to send a POST request.
+
+| Request | Input | HTTP 200 response |
+| --- | --- | --- |
+| `GET /healthz` | No body | `{"status":"ok"}` |
+| `POST /api/v1/evaluate` | An `expression` string of up to 512 characters | `{"result":171}` for the expression below |
+| `POST /api/v1/calculate` | An `operation` identifier and a numeric `operands` array | `{"operation":"add","result":20}` for the addition below |
 
 ```sh
 curl -fsS http://localhost:8080/healthz
@@ -79,9 +100,21 @@ curl -sS -H 'Content-Type: application/json' -d '{"operation":"sqrt","operands":
 curl -sS -H 'Content-Type: application/json' -d '{"operation":"percentage","operands":[25]}' "$url"
 ```
 
-The expression request returns `{"result":171}`. Percentage converts a single operand to its value divided by 100. The final request returns HTTP 200 with `{"operation":"percentage","result":0.25}`. Division by either sign of zero returns HTTP 422 with `{"error":{"code":"DIVISION_BY_ZERO","message":"Cannot divide by zero."}}`.
+Square root and percentage take one operand. Each other operation takes two in order. Percentage always divides by 100, so the final request returns `{"operation":"percentage","result":0.25}`.
 
-All arithmetic uses finite binary64 values. The server rejects undefined real results, including zero raised to zero. See the [API contract](docs/api.md) for precision limits, operand counts, status codes and error handling.
+To inspect an error, divide by zero and include the response headers.
+
+```sh
+curl -i -sS -H 'Content-Type: application/json' -d '{"operation":"divide","operands":[1,0]}' http://localhost:8080/api/v1/calculate
+```
+
+The server returns HTTP 422 with `{"error":{"code":"DIVISION_BY_ZERO","message":"Cannot divide by zero."}}`. Clients should branch on `error.code`. Other responses include 400 for invalid input, 404 for an unknown route, 405 for an unsupported method, 413 for oversized bodies, 415 for unsupported media types and 500 for unexpected failures.
+
+### Numeric limits
+
+Go uses finite IEEE 754 binary64 numbers. Decimal inputs round to the nearest representable value, so `0.1 + 0.2` can display as `0.30000000000000004`. The UI preserves round-trip precision and shows either sign of zero as `0`. The server rejects division by either sign of zero, undefined real results such as `0^0`, and overflow. See the [API contract](docs/api.md) for precedence, precision and the full error mapping.
+
+## Tests and coverage
 
 ### Backend checks
 
@@ -99,23 +132,11 @@ go tool cover '-html=coverage.out' '-o=coverage.html'
 go build ./cmd/server
 ```
 
-Open `backend/coverage.html` for the statement report. The Phase 5 run measured 100% in arithmetic and parsing, 97.0% in HTTP handling, 52.1% in server startup and lifecycle, and 89.2% overall. The build produces `server` (`server.exe` on Windows).
-
-## Frontend
-
-Leave the Go server running on port 8080. In a second terminal at the repository root, install the locked dependencies and start Vite.
-
-```sh
-cd frontend
-npm ci
-npm run dev
-```
-
-Open [http://localhost:5173](http://localhost:5173). Vite requires this port and forwards `/api` and `/healthz` requests to `127.0.0.1:8080`. Stop the development server with Ctrl+C.
+Open `backend/coverage.html` for the statement report. Release verification measured **89.2% overall**, 100% in arithmetic and parsing, 97.0% in HTTP handling and 52.1% in server startup and lifecycle. CI requires at least 90% for the calculator package and 80% overall. The build produces `server` (`server.exe` on Windows).
 
 ### Frontend checks
 
-Run these checks from `frontend/`.
+Run these checks from `frontend/` after `npm ci`.
 
 ```sh
 npm run format:check
@@ -129,9 +150,9 @@ npm audit
 
 The build type-checks the project and writes to `dist/`. Vitest runs numeric input and HTTP client tests alongside React Testing Library interaction tests in jsdom. These tests use simulated network responses. Open `coverage/index.html` for the HTML report or read `coverage/coverage-summary.json` for machine-readable totals.
 
-The Phase 4.1 run passed 60 tests and covered 172/172 statements (100%) and 181/183 branches (98.9%). The thresholds are 80% for both. Coverage includes TypeScript source under `src/` except tests, test setup and `main.tsx`, which only mounts React.
+Release verification passed 60 tests and covered **172/172 statements (100%)** and **181/183 branches (98.9%)**. The thresholds are 80% for both. Coverage includes TypeScript source under `src/` except tests, test setup and `main.tsx`, which only mounts React.
 
-## End-to-end checks
+### End-to-end checks
 
 Run these commands from `frontend/` after `npm ci`, with Go on the same terminal's PATH. Stop any manual servers on ports 8080 and 5173 first. Playwright starts Go and Vite, waits for them to respond and shuts them down after the tests.
 
@@ -147,6 +168,21 @@ To exercise the production bundle, start the Docker container on port 8080 inste
 ## Continuous integration
 
 [Calculator CI](https://github.com/yarkin-y/fs-calculator/actions/workflows/ci.yml) runs on pushes and pull requests with read-only repository permissions. It checks formatting, static analysis, types, tests, coverage and builds. It also builds the Docker image and runs the browser suite against the container. Reports are available as `backend-coverage` and `frontend-coverage` artifacts for seven days. The workflow neither deploys nor publishes images.
+
+## Architecture and repository layout
+
+React manages form state and feedback. Strict TypeScript distinguishes unary and binary requests, while Vite provides a development proxy and a static production build. Native controls and CSS keep keyboard interaction and the glass styling independent of a component library or WebGL.
+
+Both modes call the same Go arithmetic package so that precedence, domain checks and rounding stay consistent across clients. Go's standard library provides HTTP, JSON and math in a single executable. The API is stateless and stores no history, so it needs no database. The Docker image serves the UI and API from one origin, simplifying deployment at the cost of releasing both together.
+
+| Location | Purpose |
+| --- | --- |
+| [frontend/src](frontend/src) | Components, interaction state, typed Fetch client, input validation and tests |
+| [frontend/e2e](frontend/e2e) | Playwright scenarios against real services |
+| [backend/internal](backend/internal) | Independent calculator package, HTTP handlers and tests |
+| [backend/cmd/server](backend/cmd/server) | Startup, configuration, health probe and graceful shutdown |
+| [Dockerfile](Dockerfile) and [workflows](.github/workflows) | Production packaging and CI |
+| [docs](docs) | Design decisions, API reference, screenshots and verification history |
 
 ## Project reference
 
