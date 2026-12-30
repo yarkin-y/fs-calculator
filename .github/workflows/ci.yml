@@ -1,0 +1,101 @@
+name: Calculator CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - name: Check formatting, modules and static analysis
+        run: |
+          gofmt -l . | tee "$RUNNER_TEMP/unformatted"
+          test ! -s "$RUNNER_TEMP/unformatted"
+          go mod tidy -diff
+          go mod verify
+          go vet ./...
+      - name: Test with race detection and measure coverage
+        run: |
+          go test -race -coverprofile=coverage.out ./...
+          go tool cover -func=coverage.out
+          go tool cover -html=coverage.out -o coverage.html
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-coverage
+          path: |
+            backend/coverage.out
+            backend/coverage.html
+          if-no-files-found: error
+          retention-days: 7
+      - name: Require 90% arithmetic and 80% overall statement coverage
+        run: |
+          awk 'NR > 1 {
+            total += $2
+            if ($3 > 0) covered += $2
+            if ($1 ~ /\/internal\/calculator\//) {
+              core += $2
+              if ($3 > 0) coreCovered += $2
+            }
+          }
+          END {
+            if (!total || !core || covered < 0.8 * total || coreCovered < 0.9 * core) exit 1
+          }' coverage.out
+      - run: go build ./cmd/server
+
+  frontend-and-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/package.json
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run coverage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-coverage
+          path: frontend/coverage
+          if-no-files-found: error
+          retention-days: 7
+      - run: npm run build
+      - name: Build production image
+        working-directory: .
+        run: docker build -t calculator-app .
+      - name: Install test browsers
+        run: npm exec -- playwright install --with-deps --only-shell chromium firefox webkit
+      - name: Smoke-test the production container and run browser tests
+        env:
+          TEST_CONTAINER: "1"
+        run: |
+          docker run -d --name calculator --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8080:8080 calculator-app
+          trap 'docker logs calculator; docker rm -f calculator' EXIT
+          test "$(docker inspect --format '{{.Config.User}}' calculator)" = '65532:65532'
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8080/healthz | jq -e '.status == "ok"'
+          docker exec calculator /server -healthcheck
+          npm run test:e2e -- --workers=2

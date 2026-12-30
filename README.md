@@ -18,7 +18,26 @@ FS-Calculator evaluates arithmetic expressions with a React and TypeScript inter
 
 Both modes accept signed decimal numbers and scientific notation such as `-0.25` and `1.5e3`. On touch devices, choose **Full keyboard** in Guided mode if you need a minus sign or `e`. Switching modes keeps your drafts. Editing, switching or resetting cancels a pending request. **Reset** clears both drafts.
 
-## Prerequisites
+## Run with Docker
+
+Use Docker with BuildKit and Linux containers. This setup was verified with Docker Engine 29.8.2. Run these commands at the repository root. Docker builds both projects, so this path requires no local Go or Node installation.
+
+```sh
+docker build -t calculator-app .
+docker run --rm -p 8080:8080 calculator-app
+```
+
+Open [http://localhost:8080](http://localhost:8080). The same server handles the UI, both API routes and the health check. In a second terminal, run `curl -fsS http://localhost:8080/healthz` and expect `{"status":"ok"}`. Press Ctrl+C in the first terminal to stop the container.
+
+The image runs as UID and GID 65532 and supports a read-only filesystem. To restrict access to the local machine and change the listening port, use the same container port in `PORT` and the mapping.
+
+```sh
+docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges -e PORT=9080 -p 127.0.0.1:18080:9080 calculator-app
+```
+
+This example serves the calculator at [http://localhost:18080](http://localhost:18080). For public access, terminate HTTPS at a reverse proxy.
+
+## Local development prerequisites
 
 Use Go 1.27.5 for the backend, plus Node.js 24.24.0 and npm 11.21.3 for the frontend.
 
@@ -80,7 +99,7 @@ go tool cover '-html=coverage.out' '-o=coverage.html'
 go build ./cmd/server
 ```
 
-Open `backend/coverage.html` for the statement report. The Phase 4.1 run measured 100% in arithmetic and parsing, 96.1% in HTTP handling, 50% in server startup and lifecycle, and 91.0% overall. The build produces `server` (`server.exe` on Windows).
+Open `backend/coverage.html` for the statement report. The Phase 5 run measured 100% in arithmetic and parsing, 97.0% in HTTP handling, 52.1% in server startup and lifecycle, and 89.2% overall. The build produces `server` (`server.exe` on Windows).
 
 ## Frontend
 
@@ -122,6 +141,12 @@ npm run test:e2e
 ```
 
 The 19 Chromium tests exercise both modes through the real API, check requests and returned results, and cover keyboard navigation, invalid input, mathematical errors and recovery after going offline. Layout tests use 320, 390, 768 and 1440 pixel widths, with touch emulation at the three smaller widths. Firefox and WebKit each run two smoke tests for keypad entry, precedence, chaining, syntax recovery and mode switching. Failed tests retain screenshots and traces under `frontend/test-results/`.
+
+To exercise the production bundle, start the Docker container on port 8080 instead. From `frontend/`, run `TEST_CONTAINER=1 npm run test:e2e` in a POSIX shell. In PowerShell use `$env:TEST_CONTAINER = "1"`, run `npm.cmd run test:e2e`, then clear the override with `Remove-Item Env:TEST_CONTAINER`. This skips the development servers and targets `http://127.0.0.1:8080`.
+
+## Continuous integration
+
+[Calculator CI](https://github.com/yarkin-y/fs-calculator/actions/workflows/ci.yml) runs on pushes and pull requests with read-only repository permissions. It checks formatting, static analysis, types, tests, coverage and builds. It also builds the Docker image and runs the browser suite against the container. Reports are available as `backend-coverage` and `frontend-coverage` artifacts for seven days. The workflow neither deploys nor publishes images.
 
 ## Project reference
 

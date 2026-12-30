@@ -1,6 +1,14 @@
 # Delivery status
 
-**Phase 4.1 complete, awaiting engineer review.** Phase 4 was partially accepted. The [roadmap](../ROADMAP.md) tracks the next approval gate. Phase 5 has not started.
+**Phase 5 complete, awaiting engineer review.** Phase 4.1 was approved. [Phase 6](../ROADMAP.md) requires explicit approval and has not started.
+
+## Phase 5 · Production packaging and CI
+
+- Built and ran the [multi-stage image](../Dockerfile) on Linux/amd64 with Docker Engine 29.8.2. One Go process ran as UID 65532 on a read-only filesystem with all capabilities dropped. Verified page and asset responses, both calculation routes, JSON errors, Docker health, a port override and graceful shutdown.
+- All 23 Playwright tests passed against the container and again against the development servers. Both runs used Chromium, Firefox and WebKit.
+- Go formatting, module checks, vet, race tests, build and govulncheck passed. Statement coverage was 100% in arithmetic and parsing, 97.0% in HTTP handling and 89.2% overall.
+- A clean npm install, formatting, lint, type checking, 60 Vitest tests, production build and audit passed. Frontend coverage measured 100% of statements and 98.9% of branches.
+- Validated the [workflow](../.github/workflows/ci.yml) with actionlint. [GitHub Actions](https://github.com/yarkin-y/fs-calculator/actions/workflows/ci.yml) records results by commit and retains both coverage reports for seven days. The workflow does not publish images or deploy the service. Other container architectures remain unverified.
 
 ## Phase 4.1 · Keypad and expressions
 
