@@ -4,6 +4,7 @@ interface Props {
   label: string;
   value: string;
   error: string | undefined;
+  hint?: string | undefined;
   onChange: (text: string) => void;
 }
 
@@ -13,6 +14,7 @@ export function NumberField({
   inputMode,
   value,
   error,
+  hint,
   onChange,
 }: Props) {
   return (
@@ -30,12 +32,16 @@ export function NumberField({
         value={value}
         required
         aria-invalid={!!error}
-        aria-describedby={error ? name + "-error" : undefined}
+        aria-describedby={error || hint ? name + "-feedback" : undefined}
         onChange={(event) => onChange(event.currentTarget.value)}
       />
-      {error && (
-        <span id={name + "-error"} className="error" role="alert">
-          {error}
+      {(error || hint) && (
+        <span
+          id={name + "-feedback"}
+          className={error ? "error" : "hint"}
+          role={error ? "alert" : undefined}
+        >
+          {error || hint}
         </span>
       )}
     </div>

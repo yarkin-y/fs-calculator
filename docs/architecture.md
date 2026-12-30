@@ -14,7 +14,7 @@ A React form sends one operation and its operands to the [calculation API](api.m
 | `backend/internal/calculator` | Pure Go operations, arity, finite values and domain rules, independent of HTTP |
 | `backend/internal/httpapi` | Strict JSON decoding, routing, status mapping and safe JSON responses |
 | `backend/cmd/server` | Configuration, static assets, timeouts, structured logging and graceful shutdown |
-| `e2e` (planned) | Playwright tests against the running UI and Go service |
+| `frontend/e2e` | Playwright tests against the running UI and Go service, sharing the frontend toolchain and lockfile |
 
 The native radio group selects the operation. Switching to a unary operation hides the second input and omits it from validation and submission. Switching back restores the entered text. The form validates complete signed decimals and scientific notation on submission. It focuses the first invalid field.
 
@@ -27,7 +27,7 @@ Use tabular numerals, visible focus, a non-color selection cue, touch-friendly t
 - Target [Go 1.27.5](https://go.dev/doc/devel/release#go1.27.0) with the standard library for HTTP, JSON, math, logging and tests.
 - Use [Node.js 24.24.0 LTS with npm 11.21.3](https://nodejs.org/en/download/archive/v24.24.0). This line meets the requirements of [Vite](https://vite.dev/guide/), [Vitest](https://vitest.dev/guide/) and [Playwright](https://playwright.dev/docs/intro#system-requirements).
 - React and React DOM 19.3.1, strict TypeScript 6.0.3, Vite 8.4.6, ESLint 10.17.0 and Prettier 3.10.3 are pinned in [package.json](../frontend/package.json). [typescript-eslint 8.79.0](https://registry.npmjs.org/typescript-eslint/8.79.0) requires TypeScript below 6.1.
-- Vitest 5.1.2 with matching V8 coverage and React Testing Library 16.3.3 run component tests. Playwright 1.66.1 is planned for integration. Keep CI and Docker aligned with the npm lockfile, package engines and Go module metadata.
+- Vitest 5.1.2 with matching V8 coverage and React Testing Library 16.3.3 run component tests. Playwright 1.66.1 starts separate Go and Vite processes for the Chromium suite. API responses are observed directly. The network recovery test switches the browser context offline and back online.
 
 ## Runtime
 

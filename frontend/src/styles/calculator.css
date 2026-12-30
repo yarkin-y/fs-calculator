@@ -65,7 +65,18 @@ main {
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: clamp(0.75rem, 4vw, 3rem);
-  background: url("./lake.svg") center / max(100%, 66rem) 100% no-repeat;
+  /* Keep the sun circular as the landscape stretches to the viewport. */
+  --sun-radius: min(3.56vw, 5.7vh);
+  background-image:
+    radial-gradient(
+      circle at 19.75% 41.2%,
+      #fffbe6 calc(var(--sun-radius) - 1px),
+      transparent var(--sun-radius)
+    ),
+    url("./lake.svg");
+  background-position: center;
+  background-size: max(100%, 66rem) 100%;
+  background-repeat: no-repeat;
 }
 
 .calculator {
@@ -170,7 +181,7 @@ output {
 
 output.long {
   font-size: 1.5rem;
-  font-size: clamp(1.25rem, 6.6cqi, 2rem);
+  font-size: clamp(1rem, 7cqi, 2rem);
   word-break: break-all;
 }
 
@@ -228,6 +239,7 @@ legend,
 }
 
 .choices span {
+  pointer-events: none;
   display: grid;
   place-items: center;
   height: var(--key-height);
@@ -264,7 +276,6 @@ legend,
 .operands {
   display: flex;
   align-items: flex-start;
-  flex-wrap: wrap;
 }
 
 .field {
@@ -318,7 +329,6 @@ legend,
 }
 
 .hint {
-  flex-basis: 100%;
   color: var(--muted);
 }
 
@@ -477,6 +487,30 @@ button:focus-visible,
   }
   .field label {
     font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 35rem) and (max-height: 40rem) {
+  :root {
+    --key-height: 2.8rem;
+  }
+  .calculator {
+    padding-block: 0.625rem 0.875rem;
+  }
+  .display {
+    margin-top: 0.375rem;
+    padding-block: 0 0.625rem;
+  }
+  output {
+    min-height: 2.75rem;
+  }
+  .operations,
+  .operands,
+  .calculate {
+    margin-top: 0.875rem;
+  }
+  .keyboard-option {
+    margin-top: 0.25rem;
   }
 }
 

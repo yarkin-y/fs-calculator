@@ -99,7 +99,18 @@ npm audit
 
 The build type-checks the project and writes to `dist/`. Vitest runs numeric input and HTTP client tests alongside React Testing Library interaction tests in jsdom. These tests use simulated network responses. Open `coverage/index.html` for the HTML report or read `coverage/coverage-summary.json` for machine-readable totals.
 
-The Phase 3 run passed 56 tests and covered 123/123 statements and 95/95 branches (100% each). The thresholds are 80% for both. Coverage includes TypeScript source under `src/` except tests, test setup and `main.tsx`, which only mounts React. Browser layout and end-to-end verification are pending.
+The Phase 4 run passed 56 tests and covered 123/123 statements and 106/106 branches (100% each). The thresholds are 80% for both. Coverage includes TypeScript source under `src/` except tests, test setup and `main.tsx`, which only mounts React.
+
+## End-to-end checks
+
+Run these commands from `frontend/` after `npm ci`, with Go on the same terminal's PATH. Stop any manual servers on ports 8080 and 5173 first. Playwright starts Go and Vite, waits for them to respond and shuts them down after the tests.
+
+```sh
+npm exec -- playwright install --only-shell chromium
+npm run test:e2e
+```
+
+The 13 Chromium tests exercise all seven operations through the real API, check outgoing operands and returned results, and cover keyboard navigation, invalid input, mathematical errors and recovery after going offline. Layout tests use 320, 390, 768 and 1440 pixel widths, with touch emulation at the three smaller widths. Failed tests retain screenshots and traces under `frontend/test-results/`.
 
 ## Project reference
 

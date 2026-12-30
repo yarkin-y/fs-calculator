@@ -38,7 +38,6 @@
   </defs>
   <path fill="url(#sky)" d="M0 0h1600v1000H0z"/>
   <ellipse cx="316" cy="412" rx="610" ry="525" fill="url(#light)"/>
-  <circle cx="316" cy="412" r="57" fill="#fffbe6"/>
   <g fill="#fff7e8" opacity=".56" filter="url(#soft)">
     <path d="M-65 256Q114 261 201 283T496 300L255 311 0 293Z"/>
     <path d="M1020 355Q1122 347 1250 317T1620 278V306L1394 329 1307 337Z"/>

@@ -1,6 +1,14 @@
 # Delivery status
 
-**Phase 3 complete, awaiting engineer review.** Phase 2 was approved. Stop until the engineer explicitly approves Phase 4.
+**Phase 4 complete, awaiting engineer review.** Phase 3 was approved. Stop until the engineer explicitly approves Phase 5.
+
+## Phase 4 · Integration and user experience
+
+- All 13 Playwright tests passed in Chromium against Vite and Go after a clean npm install. Two further repetitions passed with two workers (26/26). The suite checks the POST bodies, HTTP responses and displayed values for all seven operations. No API responses are mocked.
+- Verified keyboard focus and navigation, invalid input without submission, division by zero and correction, negative square root, offline failure and retry, touch interaction, reset and long results. The Vite health proxy returned the Go health response.
+- Inspected 320×568, 390×844, 768×1024 and 1440×900 layouts. Fixed a collapsed unary field and overlapping hint, made the hint accessible, tightened spacing on short screens, preserved long result readability and corrected the stretched background sun. Browser tests now check input and hint geometry, horizontal overflow and touch target sizes.
+- Go tests, frontend formatting, lint, strict types, production build and all 56 Vitest tests passed. Frontend coverage reached 123/123 statements and 106/106 branches. npm reported zero known vulnerabilities.
+- Touch checks used browser emulation. Physical devices, assistive technology and other browser engines remain unverified. See [end-to-end instructions](../README.md#end-to-end-checks).
 
 ## Phase 3 · Frontend
 
@@ -54,6 +62,5 @@ $env:Path = "$toolsRoot\node-v24.24.0-win-x64;$toolsRoot\go1.27.5\go\bin;$env:Pa
 
 | Phase | Acceptance gate |
 | --- | --- |
-| 4 · Integration | Verify real API traffic, all operations, errors and recovery, keyboard use and rendered layouts at 320, 390, 768 and 1440 px. Run focused Playwright tests. |
 | 5 · Deployment and CI | Build and run the non-root image. Smoke-test UI, API and health. Configure least-privilege GitHub Actions for checks, coverage artifacts, builds and end-to-end tests. |
 | 6 · Handoff | Verify README instructions and API examples. Rerun gates, record measured coverage, review vulnerabilities, secrets, artifacts, Git diff and all mandatory deliverables. |

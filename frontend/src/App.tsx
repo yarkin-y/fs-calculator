@@ -58,16 +58,17 @@ export function App() {
               unary ? "Number" : operation === "power" ? "Base" : "First number"
             }
             value={inputs.first}
+            hint={
+              operation === "percentage"
+                ? "Divides the number by 100."
+                : operation === "sqrt"
+                  ? "Enter zero or a positive number."
+                  : undefined
+            }
             error={errors.first}
             onChange={(value) => edit("first", value)}
           />
-          {unary ? (
-            <p className="hint">
-              {operation === "percentage"
-                ? "Divides the number by 100."
-                : "Enter zero or a positive number."}
-            </p>
-          ) : (
+          {!unary && (
             <>
               <span className="operator" aria-hidden="true">
                 {operation === "power" ? "^" : operations[operation].symbol}
