@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 360 160">
+  <defs>
+    <linearGradient id="fade">
+      <stop stop-color="#99ede0" stop-opacity=".31"/>
+      <stop offset=".5" stop-color="#94e4e1" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#9fe7ea" stop-opacity="0"/>
+    </linearGradient>
+    <path id="line" d="M-25 50 C51 139 87 35 148 82 S245 141 364 24"/>
+    <g id="group">
+      <use xlink:href="#line"/>
+      <use xlink:href="#line" transform="translate(-3 6)"/>
+      <use xlink:href="#line" transform="translate(-6 12)"/>
+      <use xlink:href="#line" transform="translate(-9 18)"/>
+    </g>
+  </defs>
+  <g fill="none" stroke="url(#fade)" stroke-width=".8">
+    <use xlink:href="#group"/>
+    <use xlink:href="#group" transform="translate(-12 24)"/>
+    <use xlink:href="#group" transform="translate(-24 48)"/>
+    <use xlink:href="#group" transform="translate(-36 72)"/>
+    <use xlink:href="#group" transform="translate(-48 96)"/>
+  </g>
+</svg>

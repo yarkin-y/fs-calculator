@@ -2,7 +2,7 @@
 
 # FS-Calculator
 
-FS-Calculator is a seven-operation calculator with a stateless Go API and a React frontend. The API is ready to run independently. The frontend currently renders the application heading. Calculator controls and frontend integration are pending.
+FS-Calculator is a seven-operation calculator with a React and TypeScript interface and a stateless Go API. The browser validates numeric input, sends one operation at a time and displays the result returned by Go. The API also runs independently.
 
 ## Prerequisites
 
@@ -69,7 +69,7 @@ Open `backend/coverage.html` for the statement report. The Phase 2 run measured 
 
 ## Frontend
 
-From the repository root, install the locked dependencies and start Vite.
+Leave the Go server running on port 8080. In a second terminal at the repository root, install the locked dependencies and start Vite.
 
 ```sh
 cd frontend
@@ -77,7 +77,13 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173). The port must be available. Stop the development server with Ctrl+C.
+Open [http://localhost:5173](http://localhost:5173). Vite requires this port and forwards `/api` and `/healthz` requests to `127.0.0.1:8080`. Stop the development server with Ctrl+C.
+
+Choose an operation with the pointer or use Tab to focus the selector and the arrow keys to change it. Enter one number for square root or percentage and two for other operations. Power uses the first number as the base and the second as the exponent.
+
+Enter signed numbers with a decimal point or scientific notation, such as `-0.25` or `1.5e3`. On touch devices, choose **Full keyboard** if the decimal keypad lacks a minus sign or `e`. Press Enter or select **Calculate**. **Copy** keeps the full displayed precision. Editing a field, changing operations or selecting **Reset** cancels a pending calculation.
+
+### Frontend checks
 
 Run these checks from `frontend/`.
 
@@ -91,9 +97,9 @@ npm run build
 npm audit
 ```
 
-The build type-checks the project and writes to `dist/`. Vitest runs the React Testing Library smoke test in jsdom. Open `coverage/index.html` for the HTML report or read `coverage/coverage-summary.json` for machine-readable totals.
+The build type-checks the project and writes to `dist/`. Vitest runs numeric input and HTTP client tests alongside React Testing Library interaction tests in jsdom. These tests use simulated network responses. Open `coverage/index.html` for the HTML report or read `coverage/coverage-summary.json` for machine-readable totals.
 
-The statement and branch thresholds are each 80%. Coverage includes TypeScript source under `src/` except tests, test setup and `main.tsx`, which only mounts React. The initial component has one executable statement and no branches.
+The Phase 3 run passed 56 tests and covered 123/123 statements and 95/95 branches (100% each). The thresholds are 80% for both. Coverage includes TypeScript source under `src/` except tests, test setup and `main.tsx`, which only mounts React. Browser layout and end-to-end verification are pending.
 
 ## Project reference
 

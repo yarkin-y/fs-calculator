@@ -1,6 +1,13 @@
 # Delivery status
 
-**Phase 2 complete, awaiting engineer review.** Stop until the engineer explicitly approves Phase 3.
+**Phase 3 complete, awaiting engineer review.** Phase 2 was approved. Stop until the engineer explicitly approves Phase 4.
+
+## Phase 3 · Frontend
+
+- Implemented all seven operation choices, keyboard submission, responsive glass styling, accessible labels and feedback, input validation, reset, copy and cancellation. The two SVG illustrations are local. The only new dependency is the development tool `@testing-library/user-event`.
+- Verified the production TypeScript client directly against the compiled Go API. Node resolved the relative request path to the local service. All seven operation examples and four mathematical error cases passed. This check bypassed the browser and Vite.
+- A clean `npm ci` preserved the lockfile. Formatting, lint, type checks, 56 tests and the production build passed. npm reported no known vulnerabilities. Vitest measured 100% statements (123/123) and branches (95/95) across the eight included source files. See the [README](../README.md) for scope and commands.
+- The Vite proxy, actual browser interactions, visual layout, mobile usability, keyboard accessibility in a browser and Playwright tests remain for Phase 4.
 
 ## Phase 2 · Backend
 
@@ -47,7 +54,6 @@ $env:Path = "$toolsRoot\node-v24.24.0-win-x64;$toolsRoot\go1.27.5\go\bin;$env:Pa
 
 | Phase | Acceptance gate |
 | --- | --- |
-| 3 · Frontend | Exercise all seven operations against Go. Verify validation, pending, reset, stale responses and recovery with component tests. Pass formatting, lint, types and build. Target ≥80% statements and branches. |
 | 4 · Integration | Verify real API traffic, all operations, errors and recovery, keyboard use and rendered layouts at 320, 390, 768 and 1440 px. Run focused Playwright tests. |
 | 5 · Deployment and CI | Build and run the non-root image. Smoke-test UI, API and health. Configure least-privilege GitHub Actions for checks, coverage artifacts, builds and end-to-end tests. |
 | 6 · Handoff | Verify README instructions and API examples. Rerun gates, record measured coverage, review vulnerabilities, secrets, artifacts, Git diff and all mandatory deliverables. |

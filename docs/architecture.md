@@ -1,12 +1,12 @@
 # Calculator architecture
 
-The Go API runs independently. The React interaction flow and production packaging below describe the target design. See [delivery status](progress.md) for verified functionality.
+The React interface uses the independently runnable Go API. Production packaging is planned. See [delivery status](progress.md) for verified functionality.
 
 ## Request flow
 
 A React form sends one operation and its operands to the [calculation API](api.md). Go owns validation, arithmetic and error classification. One stateless request produces one result. There is no history or account data to persist.
 
-| Planned location | Responsibility |
+| Location | Responsibility |
 | --- | --- |
 | `frontend/src/components`, `styles` | Semantic form, operation selector, labeled operands, result and feedback |
 | `frontend/src/hooks`, `lib` | Interaction state, complete numeric input validation and display formatting |
@@ -14,9 +14,11 @@ A React form sends one operation and its operands to the [calculation API](api.m
 | `backend/internal/calculator` | Pure Go operations, arity, finite values and domain rules, independent of HTTP |
 | `backend/internal/httpapi` | Strict JSON decoding, routing, status mapping and safe JSON responses |
 | `backend/cmd/server` | Configuration, static assets, timeouts, structured logging and graceful shutdown |
-| `e2e` | Playwright tests against the running UI and Go service |
+| `e2e` (planned) | Playwright tests against the running UI and Go service |
 
-Use a native radio group with accessible operation names. Show and submit only applicable fields. Accept signed decimals and scientific notation after validating the whole string. Keep input as text until submission. Reject blank, partial and non-finite values. Allow Enter to submit. While pending, block duplicate submission. Edits and reset invalidate the request and abort Fetch. Only the current request may update feedback or results. Preserve inputs on failure so users can retry.
+The native radio group selects the operation. Switching to a unary operation hides the second input and omits it from validation and submission. Switching back restores the entered text. The form validates complete signed decimals and scientific notation on submission. It focuses the first invalid field.
+
+The calculator hook owns one active AbortController. Edits, selection changes and reset cancel Fetch and clear feedback. A canceled request cannot replace a newer result even if its response arrives late. Duplicate requests are blocked while pending. A 12-second client timeout bounds the wait and preserves inputs for retry. The typed client validates the echoed operation and finite result, then maps service codes to local messages.
 
 Use tabular numerals, visible focus, a non-color selection cue, touch-friendly targets and live status and error text. Start with legible opaque surfaces and layer subtle translucency and reduced-motion-aware effects in CSS. The [Liquid Glass components](https://github.com/bilalgursen/liquid-glass#the-set) use WebGL2 and Tailwind, with additional UI SDK packages for buttons and inputs. Native controls cover this form without the extra rendering path or dependencies. No component adopted.
 
@@ -33,6 +35,6 @@ Go listens on `PORT` (default 8080). It limits request bodies before decoding an
 
 HTTP headers have a five-second read deadline. Reads, writes and graceful shutdown each have a ten-second deadline. Idle connections expire after one minute. Structured logs omit query strings and operands. The server sends JSON errors even for unknown paths.
 
-During frontend integration Vite on port 5173 will proxy `/api` and `/healthz` to Go. Production will use relative URLs on one origin. Reserve API routes before serving static files. No wildcard CORS or HTML fallback for API errors.
+During development Vite on port 5173 proxies `/api` and `/healthz` to Go at `127.0.0.1:8080`. Production will use the same relative URLs on one origin. Reserve API routes before serving static files. No wildcard CORS or HTML fallback for API errors.
 
 Build frontend assets and the Go binary in separate Docker stages. Copy only runtime files into a minimal non-root image. One Go process serves both on `PORT` (default 8080). Bound HTTP reads, writes, idle time and shutdown. Log status, route and duration with `slog`, omitting operands and bodies. Restrict assets to the same origin, prevent framing and MIME sniffing, and avoid caching API results.

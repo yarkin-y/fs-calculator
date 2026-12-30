@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#8ebacc"/>
+      <stop offset=".37" stop-color="#d0e6e7"/>
+      <stop offset=".68" stop-color="#ffe8c6"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fff8d8"/>
+      <stop offset=".38" stop-color="#ffe3bd" stop-opacity=".74"/>
+      <stop offset="1" stop-color="#ffebd1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#f5e3c7"/>
+      <stop offset=".16" stop-color="#b6d4d4"/>
+      <stop offset="1" stop-color="#5793a4"/>
+    </linearGradient>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#71a2af"/>
+      <stop offset="1" stop-color="#d5ded6"/>
+    </linearGradient>
+    <linearGradient id="ridge" x2="0" y2="1">
+      <stop stop-color="#416e85"/>
+      <stop offset="1" stop-color="#98bdc2"/>
+    </linearGradient>
+    <linearGradient id="bank" x2="0" y2="1">
+      <stop stop-color="#1a465e"/>
+      <stop offset="1" stop-color="#46828d"/>
+    </linearGradient>
+    <linearGradient id="reflection" x2="0" y2="1">
+      <stop stop-color="#225b6d" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#19566c" stop-opacity=".12"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" width="140%" y="-40%" height="180%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <path id="glints" d="M0 0h68m-21 5h56M20 7h15m43 8h34m-84 5h37m-58 4h33m50 6h25m-69 2h29"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v1000H0z"/>
+  <ellipse cx="316" cy="412" rx="610" ry="525" fill="url(#light)"/>
+  <circle cx="316" cy="412" r="57" fill="#fffbe6"/>
+  <g fill="#fff7e8" opacity=".56" filter="url(#soft)">
+    <path d="M-65 256Q114 261 201 283T496 300L255 311 0 293Z"/>
+    <path d="M1020 355Q1122 347 1250 317T1620 278V306L1394 329 1307 337Z"/>
+  </g>
+  <g fill="none" stroke="#547580" stroke-width="2" stroke-linecap="round">
+    <path d="M1248 296q8-2 15 5 2-7 12-10m21-15q6 0 10 4 3-5 10-7m-122 41q5-1 9 3 2-5 8-6"/>
+  </g>
+  <!-- Successive ridges become lighter at the waterline. -->
+  <path fill="url(#mist)" opacity=".72" d="M0 420L77 451 132 442 188 465 216 459 270 481 319 475 345 480 401 469 448 488 587 509 700 557 900 547 1104 496 1179 461 1238 467 1299 435 1337 423 1376 396 1405 402 1512 367 1600 410V680H0Z"/>
+  <path fill="url(#ridge)" opacity=".87" d="M0 372L43 393 64 396 112 433 159 453 196 492 265 515 330 548 370 541 434 559 517 568 593 605 760 661H0Z"/>
+  <path fill="url(#ridge)" d="M1600 337L1553 372 1498 387 1452 416 1407 428 1380 449 1357 455 1281 501 1219 516 1163 544 1058 559 952 602 774 667H1600Z"/>
+  <path fill="#578495" opacity=".56" d="M1600 337L1553 372 1498 387 1452 416 1407 428 1380 449 1357 455 1281 501 1388 465 1434 439 1515 417Z"/>
+  <path fill="#fff4dd" opacity=".55" filter="url(#soft)" d="M0 576Q252 550 480 607T1080 596L1600 539V573Q1404 571 1178 624T425 642L0 592Z"/>
+  <path fill="url(#bank)" opacity=".76" d="M0 480Q83 511 143 557T276 609Q407 615 483 664H0ZM1600 444Q1552 475 1510 490T1402 546Q1371 552 1290 598T1080 663H1600Z"/>
+  <path fill="url(#water)" d="M0 658h1600v342H0z"/>
+  <ellipse cx="319" cy="701" rx="355" ry="213" fill="url(#light)" opacity=".55"/>
+  <path fill="url(#reflection)" d="M0 656H483L337 676 216 702 174 733 0 782ZM1600 656H1080L1280 692 1387 747 1600 840Z"/>
+  <path fill="url(#bank)" d="M0 556L39 569 74 593 103 601 160 632 225 657 299 666 355 683H0ZM1600 534L1554 550 1503 590 1457 608 1425 635 1381 648 1330 673 1251 689 1219 701H1600Z"/>
+  <path fill="url(#reflection)" d="M0 683H355L211 709 127 751 0 822ZM1600 701H1219L1347 738 1383 770 1507 820 1600 899Z"/>
+  <g fill="none" stroke-linecap="round">
+    <g stroke="#f6f9e4" opacity=".48">
+      <path d="M0 684h425m755 18h420M79 726h288m908 35h223M63 854h155m1104 42h163M1020 847h205M0 922h378"/>
+      <use href="#glints" x="270" y="670"/>
+      <use href="#glints" transform="translate(233 715) scale(1.6 1.4)"/>
+      <use href="#glints" transform="translate(181 780) scale(2.4 2)" opacity=".7"/>
+      <use href="#glints" transform="translate(1202 735) scale(1.6 1.4)" opacity=".6"/>
+    </g>
+    <g stroke="#387589" opacity=".36">
+      <use href="#glints" transform="translate(-12 750) scale(2)"/>
+      <use href="#glints" transform="translate(1390 777) scale(2)"/>
+      <use href="#glints" transform="translate(865 907) scale(3 2)"/>
+      <path d="M155 884h404m-164 18h203m642 44h415M0 967h179"/>
+    </g>
+  </g>
+</svg>
