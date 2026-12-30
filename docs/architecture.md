@@ -1,6 +1,6 @@
 # Calculator architecture
 
-Phase 0 design. The application has yet to be initialized.
+The frontend and backend entry points are initialized. The request flow and production runtime below describe the target design. See [delivery status](progress.md) for verified functionality.
 
 ## Request flow
 
@@ -24,8 +24,8 @@ Use tabular numerals, visible focus, a non-color selection cue, touch-friendly t
 
 - Target [Go 1.27.5](https://go.dev/doc/devel/release#go1.27.0) with the standard library for HTTP, JSON, math, logging and tests.
 - Use [Node.js 24.24.0 LTS with npm 11.21.3](https://nodejs.org/en/download/archive/v24.24.0). This line meets the requirements of [Vite](https://vite.dev/guide/), [Vitest](https://vitest.dev/guide/) and [Playwright](https://playwright.dev/docs/intro#system-requirements).
-- Plan React and React DOM 19.3.1, strict TypeScript 6.0.3, Vite 8.4.6, ESLint 10.17.0 and Prettier 3.10.3. [typescript-eslint 8.79.0](https://registry.npmjs.org/typescript-eslint/8.79.0) requires TypeScript below 6.1.
-- Use Vitest 5.1.2 with matching V8 coverage, React Testing Library 16.3.3 and Playwright 1.66.1. Check dependency resolution during initialization. Pin direct versions, commit the npm lockfile and Go module metadata, and align local, CI and Docker toolchains.
+- React and React DOM 19.3.1, strict TypeScript 6.0.3, Vite 8.4.6, ESLint 10.17.0 and Prettier 3.10.3 are pinned in [package.json](../frontend/package.json). [typescript-eslint 8.79.0](https://registry.npmjs.org/typescript-eslint/8.79.0) requires TypeScript below 6.1.
+- Vitest 5.1.2 with matching V8 coverage and React Testing Library 16.3.3 run component tests. Playwright 1.66.1 is planned for integration. Keep CI and Docker aligned with the npm lockfile, package engines and Go module metadata.
 
 ## Runtime
 

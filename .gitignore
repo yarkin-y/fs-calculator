@@ -1,0 +1,35 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.local
+*.key
+*.pem
+*.log
+
+# JavaScript dependencies and generated files
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+.eslintcache
+
+# Go binaries and test output
+/backend/bin/
+/backend/server
+/backend/server.exe
+*.test
+*.test.exe
+coverage.out
+coverage.html
+
+# Test reports
+coverage/
+playwright-report/
+test-results/
+
+# Editor and OS metadata
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
