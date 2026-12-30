@@ -7,9 +7,26 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 )
+
+func TestHealthProbe(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/healthz" {
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+	}))
+	defer server.Close()
+	if !healthy(server.URL+"/healthz") || healthy(server.URL+"/unready") {
+		t.Fatal("health probe should succeed only for a successful response")
+	}
+	server.Close()
+	if healthy(server.URL + "/healthz") {
+		t.Fatal("unreachable server reported healthy")
+	}
+}
 
 func TestInvalidPort(t *testing.T) {
 	logger := slog.New(slog.DiscardHandler)
@@ -17,6 +34,13 @@ func TestInvalidPort(t *testing.T) {
 		if err := run(t.Context(), logger, port); err == nil {
 			t.Errorf("accepted invalid port %q", port)
 		}
+	}
+}
+
+func TestMissingStaticFiles(t *testing.T) {
+	t.Setenv("STATIC_DIR", t.TempDir())
+	if err := run(t.Context(), slog.New(slog.DiscardHandler), "8080"); err == nil {
+		t.Fatal("started with an empty STATIC_DIR")
 	}
 }
 

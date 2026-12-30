@@ -1,0 +1,17 @@
+# Only send build inputs. Local credentials, dependencies and reports stay out.
+**
+!backend/go.mod
+!backend/cmd/**/*.go
+!backend/internal/**/*.go
+backend/**/*_test.go
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!frontend/playwright.config.ts
+!frontend/e2e/**/*.ts
+!frontend/src/**/*.ts
+!frontend/src/**/*.tsx
+!frontend/src/**/*.css
+!frontend/src/**/*.svg

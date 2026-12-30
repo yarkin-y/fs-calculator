@@ -1,6 +1,8 @@
 import { defineConfig } from "@playwright/test";
+import { env } from "node:process";
 
-const baseURL = "http://127.0.0.1:5173";
+const container = env.TEST_CONTAINER === "1";
+const baseURL = container ? "http://127.0.0.1:8080" : "http://127.0.0.1:5173";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -23,16 +25,18 @@ export default defineConfig({
     trace: "retain-on-failure",
     actionTimeout: 5000,
   },
-  webServer: [
-    {
-      command: "go run ./cmd/server",
-      cwd: "../backend",
-      env: { PORT: "8080" },
-      url: "http://127.0.0.1:8080/healthz",
-    },
-    {
-      command: "npm run dev -- --host 127.0.0.1",
-      url: baseURL,
-    },
-  ],
+  webServer: container
+    ? []
+    : [
+        {
+          command: "go run ./cmd/server",
+          cwd: "../backend",
+          env: { PORT: "8080" },
+          url: "http://127.0.0.1:8080/healthz",
+        },
+        {
+          command: "npm run dev -- --host 127.0.0.1",
+          url: baseURL,
+        },
+      ],
 });
