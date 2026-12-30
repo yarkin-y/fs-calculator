@@ -2,6 +2,33 @@
 
 The Go server listens at `http://localhost:8080` by default. Responses use `application/json`. Paths and operation identifiers are case-sensitive.
 
+## POST /api/v1/evaluate
+
+The keypad sends one UTF-8 JSON object containing only an `expression` string. The same media type and 4,096-byte body limit apply to both POST endpoints. Expressions are limited to 512 Unicode characters including whitespace.
+
+```json
+{"expression":"(48 + 12) × 3 − √(81)"}
+```
+
+Successful response (200 OK)
+
+```json
+{"result":171}
+```
+
+Go evaluates the following forms in descending precedence.
+
+| Form | Rule |
+| --- | --- |
+| Numbers, groups and roots | Use decimals or scientific notation such as `.5` or `2e-3`. Parentheses can nest. Use `sqrt(9)`, `√9` or `√(4+5)`. |
+| Postfix percentage | `25%` means 0.25. For example, `125 × (1 + 20%)` returns 150. |
+| Power | `^` groups right to left. `2^3^2` returns 512. Signed exponents such as `2^-3` are valid. |
+| Prefix signs | `-2^2` returns −4. `(-2)^2` returns 4. |
+| Multiplication and division | `*` or `×` and `/` or `÷` evaluate left to right. A following group or root implies multiplication at the same precedence, as in `2(3+4)` or `3√9`. |
+| Addition and subtraction | `+`, `-` and `−` evaluate left to right. |
+
+Use explicit multiplication between numeric literals. Whitespace between tokens is allowed. Each intermediate operation follows the same finite binary64 and domain rules as the guided endpoint. The parser accepts no variable names or arbitrary code.
+
 ## POST /api/v1/calculate
 
 Send `Content-Type: application/json` with optional UTF-8 charset. Limit the body to 4,096 bytes including whitespace. Require one UTF-8 JSON object with exactly two unique keys, `operation` and `operands`. Only whitespace may follow it.
@@ -54,11 +81,12 @@ Handled errors use this envelope. Clients branch on the stable code. The human-r
 
 | HTTP | Code | Condition |
 | --- | --- | --- |
-| 400 | `INVALID_REQUEST` | Empty or malformed JSON, invalid UTF-8, non-object body, duplicate or unknown key, trailing content, or missing, empty, null or non-string operation |
+| 400 | `INVALID_REQUEST` | Empty or malformed JSON, invalid UTF-8, non-object body, duplicate or unknown key, trailing content, missing or non-string expression or operation, or empty operation |
+| 400 | `INVALID_EXPRESSION` | Empty, malformed or oversized expression, unsupported syntax, or numeric literal outside the finite range |
 | 400 | `INVALID_OPERATION` | Unrecognized nonempty operation string |
 | 400 | `INVALID_OPERANDS` | Missing or non-array operands, wrong count, null or non-numeric element, or number outside finite range such as `1e400` |
 | 404 | `NOT_FOUND` | Unknown API path, including a trailing slash on the calculation route |
-| 405 | `METHOD_NOT_ALLOWED` | Wrong method on a known path. Include `Allow: POST` for calculation or `Allow: GET` for health |
+| 405 | `METHOD_NOT_ALLOWED` | Wrong method on a known path. Include `Allow: POST` for either arithmetic route or `Allow: GET` for health |
 | 413 | `REQUEST_TOO_LARGE` | Body exceeds 4,096 bytes |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Missing, malformed or unsupported calculation content type or charset |
 | 422 | `DIVISION_BY_ZERO` | Divisor is positive or negative zero |

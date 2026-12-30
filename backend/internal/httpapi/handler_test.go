@@ -16,6 +16,27 @@ import (
 
 const path = "/api/v1/calculate"
 
+func TestEvaluate(t *testing.T) {
+	const url = "/api/v1/evaluate"
+	eval := func(body string, status int) *httptest.ResponseRecorder {
+		t.Helper()
+		return serve(t, request("POST", url, "application/json", body), status)
+	}
+	if w := eval(`{"expression":"2 + (3 × 4)^2 ÷ 6"}`, 200); w.Body.String() != `{"result":26}` {
+		t.Fatalf("unexpected result %s", w.Body)
+	}
+	for _, body := range []string{`{}`, `{"expression":null}`, `{"expression":1}`, `{"expression":"1","extra":true}`, `{"expression":"1","expression":"2"}`, `{"expression":"1"} 2`} {
+		checkError(t, eval(body, 400), "INVALID_REQUEST")
+	}
+	checkError(t, eval(`{"expression":"2+("}`, 400), "INVALID_EXPRESSION")
+	checkError(t, eval(`{"expression":"2/(1-1)"}`, 422), "DIVISION_BY_ZERO")
+	checkError(t, eval(`{"expression":"√(-1)"}`, 422), "DOMAIN_ERROR")
+	checkError(t, eval(`{"expression":"2^1024"}`, 422), "NUMERIC_OVERFLOW")
+	checkError(t, eval(strings.Repeat(" ", 4097), 413), "REQUEST_TOO_LARGE")
+	checkError(t, serve(t, request("GET", url, "", ""), 405), "METHOD_NOT_ALLOWED")
+	checkError(t, serve(t, request("POST", url, "text/plain", "1"), 415), "UNSUPPORTED_MEDIA_TYPE")
+}
+
 func request(method, url, media, body string) *http.Request {
 	r := httptest.NewRequest(method, url, strings.NewReader(body))
 	if media != "" {

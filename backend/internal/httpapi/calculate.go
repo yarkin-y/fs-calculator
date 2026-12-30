@@ -44,11 +44,17 @@ func calculate(w http.ResponseWriter, r *http.Request) response {
 	if errors.As(err, &tooLarge) {
 		return failure(http.StatusRequestEntityTooLarge, "REQUEST_TOO_LARGE", "Request exceeds 4096 bytes.")
 	}
+	if err != nil {
+		return failure(http.StatusBadRequest, "INVALID_REQUEST", "Unable to read request.")
+	}
+	if r.URL.Path == evaluatePath {
+		return evaluate(body)
+	}
 
 	// JSON v2 rejects duplicate keys, invalid UTF-8 and trailing values.
 	// Delay operand decoding so malformed structure and unknown operations take precedence.
 	var req calculation
-	if err != nil || json.Unmarshal(body, &req, json.RejectUnknownMembers(true)) != nil || req.Operation == "" {
+	if json.Unmarshal(body, &req, json.RejectUnknownMembers(true)) != nil || req.Operation == "" {
 		return failure(http.StatusBadRequest, "INVALID_REQUEST", "Send one JSON object with operation and operands.")
 	}
 	if req.Operation.Arity() == 0 {
@@ -74,8 +80,24 @@ func calculate(w http.ResponseWriter, r *http.Request) response {
 	return response{http.StatusOK, result{Operation: req.Operation, Result: n}}
 }
 
+func evaluate(body []byte) response {
+	var req struct {
+		Expression *string `json:"expression"`
+	}
+	if json.Unmarshal(body, &req, json.RejectUnknownMembers(true)) != nil || req.Expression == nil {
+		return failure(http.StatusBadRequest, "INVALID_REQUEST", "Send one JSON object with an expression string.")
+	}
+	n, err := calculator.Evaluate(*req.Expression)
+	if err != nil {
+		return calculationError(err)
+	}
+	return response{http.StatusOK, map[string]float64{"result": n}}
+}
+
 func calculationError(err error) response {
 	switch err {
+	case calculator.ErrExpression:
+		return failure(http.StatusBadRequest, "INVALID_EXPRESSION", "Check the numbers, operators and parentheses. Limit expressions to 512 characters.")
 	case calculator.ErrOperation:
 		return failure(http.StatusBadRequest, "INVALID_OPERATION", "Unsupported operation.")
 	case calculator.ErrOperands:

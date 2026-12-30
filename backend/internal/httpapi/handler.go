@@ -10,6 +10,7 @@ import (
 
 const (
 	calculatePath = "/api/v1/calculate"
+	evaluatePath  = "/api/v1/evaluate"
 	healthPath    = "/healthz"
 )
 
@@ -65,7 +66,7 @@ func dispatch(w http.ResponseWriter, r *http.Request) (res response) {
 			return response{http.StatusOK, map[string]string{"status": "ok"}}
 		}
 		w.Header().Set("Allow", http.MethodGet)
-	case calculatePath:
+	case calculatePath, evaluatePath:
 		if r.Method == http.MethodPost {
 			return calculate(w, r)
 		}
